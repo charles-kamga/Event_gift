@@ -1,0 +1,7 @@
+# Configuration Supabase CLI locale (ADR-0005 : inscriptions publiques fermees)
+project_id = "vitrine-dr-kengne"
+
+[auth]
+enabled = true
+# Compte administrateur unique reserve a Dr Kengne (role = 'owner' dans app_metadata)
+enable_signup = false
