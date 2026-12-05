@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -208,7 +209,7 @@ export function StorefrontHeader({
       </div>
 
       {/* Mobile Navigation Drawer */}
-      {mobileMenuOpen && (
+      {mobileMenuOpen && typeof document !== 'undefined' && createPortal(
         <>
           <div
             className="mobile-drawer-backdrop"
@@ -281,7 +282,8 @@ export function StorefrontHeader({
               </p>
             </div>
           </nav>
-        </>
+        </>,
+        document.body
       )}
     </header>
   );

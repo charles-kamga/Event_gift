@@ -15,6 +15,7 @@ import {
   AlertCircle,
   Gift,
   Truck,
+  ClipboardList,
 } from 'lucide-react';
 import { CheckoutModal } from '@/components/storefront/CheckoutModal';
 import { useCart } from '@/shared/cart/cart-context';
@@ -341,6 +342,3 @@ export function CartView() {
     </>
   );
 }
-
-// Need to import ClipboardList
-import { ClipboardList } from 'lucide-react';

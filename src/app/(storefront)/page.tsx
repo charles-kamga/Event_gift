@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Truck,
   Star,
+  FolderKanban,
 } from 'lucide-react';
 import { ProductCard } from '@/components/storefront/ProductCard';
 import {
@@ -67,14 +68,14 @@ export default async function StorefrontHomePage() {
   return (
     <main className="container-page space-y-14 pb-16 pt-8 sm:pt-12 lg:pt-16">
       {/* Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl gradient-hero px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-18">
+      <section className="relative overflow-hidden rounded-3xl gradient-hero px-4 py-8 sm:px-10 sm:py-14 lg:px-14 lg:py-18">
         {/* Decorative orbs */}
         <div
-          className="hero-orb-gold -right-20 -top-20 h-64 w-64 sm:-right-32 sm:-top-32 sm:h-80 sm:w-80"
+          className="hero-orb hero-orb-gold -right-20 -top-20 h-64 w-64 sm:-right-32 sm:-top-32 sm:h-80 sm:w-80"
           aria-hidden="true"
         />
         <div
-          className="hero-orb-night -left-20 -bottom-20 h-64 w-64 sm:-left-32 sm:-bottom-32 sm:h-80 sm:w-80"
+          className="hero-orb hero-orb-night -left-20 -bottom-20 h-64 w-64 sm:-left-32 sm:-bottom-32 sm:h-80 sm:w-80"
           aria-hidden="true"
         />
 
@@ -190,7 +191,7 @@ export default async function StorefrontHomePage() {
       </section>
 
       {/* How It Works - Visual Steps */}
-      <section aria-labelledby="guide-heading" className="space-y-8">
+      <section aria-labelledby="guide-heading" className="hidden space-y-8 lg:block">
         <div className="section-header">
           <div className="section-header-title">
             <p className="section-header-label">Comment ça marche ?</p>
@@ -418,6 +419,3 @@ export default async function StorefrontHomePage() {
     </main>
   );
 }
-
-// Import FolderKanban for empty state
-import { FolderKanban } from 'lucide-react';
