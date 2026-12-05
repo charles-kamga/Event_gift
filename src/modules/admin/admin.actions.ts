@@ -1,11 +1,18 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { cookies, headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { z } from 'zod';
 import { invalidateCatalogCache } from '@/shared/cache/tags';
+import {
+  ADMIN_SESSION_COOKIE,
+  ADMIN_SESSION_TTL_SECONDS,
+  createAdminSessionToken,
+  isAdminPasswordConfigured,
+} from '@/shared/auth/admin-session';
 import { ORDER_STATUS_META } from '@/shared/domain/order-state';
-import { isSupabaseConfigured } from '@/shared/supabase/config';
-import { createSupabaseServerClient } from '@/shared/supabase/server';
+import { isStrictProductionRuntime } from '@/shared/supabase/config';
 import type {
   AdminOrderDTO,
   CategoryDTO,
@@ -14,7 +21,15 @@ import type {
   ProductDTO,
   StoreSettingsDTO,
 } from '@/shared/types/commerce';
-import { assertOwnerAdminAction, UnauthorizedOwnerError } from './admin-auth';
+import {
+  assertOwnerAdminAction,
+  clearAdminLoginAttempts,
+  getAdminLoginRetryDelaySeconds,
+  recordFailedAdminLogin,
+  resolveClientKey,
+  UnauthorizedOwnerError,
+  verifyAdminPassword,
+} from './admin-auth';
 import {
   advanceOrderStatusSchema,
   createCategorySchema,
@@ -450,14 +465,64 @@ export async function uploadProductImageAction(
   }
 }
 
-export async function signOutAdminAction(): Promise<void> {
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createSupabaseServerClient();
-      await supabase.auth.signOut();
-    } catch {
-      // Ignore sign-out errors and force redirect to login
-    }
+export type AdminLoginResult = { ok: true } | { ok: false; error: string };
+
+const adminLoginSchema = z.object({
+  password: z.string().min(1, 'Mot de passe requis.').max(200, 'Mot de passe invalide.'),
+});
+
+/**
+ * Connexion administrateur : mot de passe unique defini dans `.env`
+ * (`ADMIN_PASSWORD`). En cas de succes, un cookie de session signe (HttpOnly)
+ * est emis ; aucune session Supabase n'est utilisee pour le back-office.
+ */
+export async function signInAdminAction(input: { password: string }): Promise<AdminLoginResult> {
+  const parsed = adminLoginSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Mot de passe requis.' };
   }
+
+  const clientKey = resolveClientKey(await headers());
+  const retryDelaySeconds = getAdminLoginRetryDelaySeconds(clientKey);
+  if (retryDelaySeconds > 0) {
+    const minutes = Math.max(1, Math.ceil(retryDelaySeconds / 60));
+    return {
+      ok: false,
+      error: `Trop de tentatives échouées. Réessayez dans ${minutes} minute${minutes > 1 ? 's' : ''}.`,
+    };
+  }
+
+  if (!isAdminPasswordConfigured() || !verifyAdminPassword(parsed.data.password)) {
+    recordFailedAdminLogin(clientKey);
+    return { ok: false, error: 'Mot de passe incorrect.' };
+  }
+
+  clearAdminLoginAttempts(clientKey);
+
+  let token: string;
+  try {
+    token = await createAdminSessionToken();
+  } catch {
+    return {
+      ok: false,
+      error: "Authentification indisponible : ADMIN_PASSWORD n'est pas configuré sur le serveur.",
+    };
+  }
+
+  const cookieStore = await cookies();
+  cookieStore.set(ADMIN_SESSION_COOKIE, token, {
+    httpOnly: true,
+    secure: isStrictProductionRuntime(),
+    sameSite: 'lax',
+    path: '/',
+    maxAge: ADMIN_SESSION_TTL_SECONDS,
+  });
+
+  return { ok: true };
+}
+
+export async function signOutAdminAction(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(ADMIN_SESSION_COOKIE);
   redirect('/admin/login');
 }

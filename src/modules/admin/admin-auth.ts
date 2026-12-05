@@ -1,9 +1,15 @@
 import 'server-only';
+import crypto from 'node:crypto';
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { isStrictProductionRuntime, isSupabaseConfigured } from '@/shared/supabase/config';
-import { createSupabaseServerClient } from '@/shared/supabase/server';
+import {
+  ADMIN_SESSION_COOKIE,
+  isAdminPasswordConfigured,
+  verifyAdminSessionToken,
+} from '@/shared/auth/admin-session';
+import { isStrictProductionRuntime } from '@/shared/supabase/config';
 
-export type AdminAuthMode = 'supabase-owner' | 'local-dev-preview';
+export type AdminAuthMode = 'env-password' | 'local-dev-preview';
 
 export interface AdminSession {
   userId: string;
@@ -11,6 +17,9 @@ export interface AdminSession {
   role: 'owner';
   mode: AdminAuthMode;
 }
+
+/** Identite affichee dans la console : volontairement generique (pas de compte). */
+const ADMIN_DISPLAY_EMAIL = 'admin@event-gift.cm';
 
 export class UnauthorizedOwnerError extends Error {
   public readonly code = 'UNAUTHORIZED_OWNER';
@@ -23,51 +32,86 @@ export class UnauthorizedOwnerError extends Error {
   }
 }
 
-function hasOwnerAppMetadataRole(appMetadata: unknown): boolean {
-  if (!appMetadata || typeof appMetadata !== 'object') {
-    return false;
-  }
-  const record = appMetadata as Record<string, unknown>;
-  return record.role === 'owner';
+function isProductionRuntime(): boolean {
+  // `NODE_ENV === 'production'` couvre aussi la phase de build (pages dynamiques).
+  return isStrictProductionRuntime() || process.env.NODE_ENV === 'production';
 }
 
 /**
- * Verifie la session du compte administrateur cote serveur.
- * - Avec Supabase configure : appelle toujours supabase.auth.getUser() (jamais getSession() seul)
- *   et verifie strictement user.app_metadata.role === 'owner' (jamais user_metadata).
- * - Sans Supabase en production : refuse l'acces (fail closed).
- * - Sans Supabase en developpement local / tests : active un mode apercu dev local explicite.
+ * Verifie le mot de passe soumis face a `ADMIN_PASSWORD`.
+ * Comparaison a temps constant sur des empreintes SHA-256 (longueurs constantes).
+ * Fail-closed si la variable n'est pas configuree.
  */
-export async function getAdminSession(): Promise<AdminSession | null> {
-  if (isSupabaseConfigured()) {
-    try {
-      const supabase = await createSupabaseServerClient();
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-
-      if (error || !user) {
-        return null;
-      }
-
-      if (!hasOwnerAppMetadataRole(user.app_metadata)) {
-        return null;
-      }
-
-      return {
-        userId: user.id,
-        email: user.email ?? 'admin@event-gift.cm',
-        role: 'owner',
-        mode: 'supabase-owner',
-      };
-    } catch {
-      return null;
-    }
+export function verifyAdminPassword(candidate: string): boolean {
+  const expected = process.env.ADMIN_PASSWORD?.trim();
+  if (!expected || !candidate) {
+    return false;
   }
 
-  // En production sans Supabase Auth configure, ne jamais laisser le back-office ouvert
-  if (isStrictProductionRuntime() || process.env.NODE_ENV === 'production') {
+  const candidateHash = crypto.createHash('sha256').update(candidate, 'utf8').digest();
+  const expectedHash = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  return crypto.timingSafeEqual(candidateHash, expectedHash);
+}
+
+/* ------------------------------------------------------------------ */
+/* Limitation des tentatives de connexion : DESACTIVEE (dev)          */
+/* ------------------------------------------------------------------ */
+
+/** Retourne toujours 0 (pas de delai). */
+export function getAdminLoginRetryDelaySeconds(_clientKey: string, _nowMs = Date.now()): number {
+  return 0;
+}
+
+/** No-op : n'enregistre rien. */
+export function recordFailedAdminLogin(_clientKey: string, _nowMs = Date.now()): void {
+  // Désactivé
+}
+
+/** No-op. */
+export function clearAdminLoginAttempts(_clientKey: string): void {
+  // Désactivé
+}
+
+/** Extraction best-effort de l'adresse cliente derriere un proxy. */
+export function resolveClientKey(headers: Headers): string {
+  const forwarded = headers.get('x-forwarded-for');
+  if (forwarded) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  return headers.get('x-real-ip')?.trim() || 'unknown';
+}
+
+/* ------------------------------------------------------------------ */
+/* Session                                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Verifie la session administrateur cote serveur a partir du cookie signe.
+ * - Cookie valide : acces autorise.
+ * - Aucun `ADMIN_PASSWORD` configure et hors production : mode apercu dev local
+ *   (uniquement pour les tests et le developpement sans back-office configure).
+ * - Production : fail closed.
+ */
+export async function getAdminSession(): Promise<AdminSession | null> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+
+  if (await verifyAdminSessionToken(token)) {
+    return {
+      userId: 'env-admin',
+      email: ADMIN_DISPLAY_EMAIL,
+      role: 'owner',
+      mode: 'env-password',
+    };
+  }
+
+  if (isProductionRuntime()) {
+    return null;
+  }
+
+  // En developpement, des que le mot de passe est configure, la connexion est obligatoire.
+  if (isAdminPasswordConfigured()) {
     return null;
   }
 

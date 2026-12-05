@@ -4,55 +4,32 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AlertTriangle, ArrowLeft, Loader2, Lock } from 'lucide-react';
-import {
-  createSupabaseBrowserClient,
-  isBrowserSupabaseConfigured,
-} from '@/shared/supabase/browser';
+import { signInAdminAction } from '@/modules/admin/admin.actions';
 
 interface AdminLoginFormProps {
   storeName: string;
-  supabaseConfigured: boolean;
+  /** Indique si le serveur a bien un `ADMIN_PASSWORD` configure. */
+  passwordConfigured: boolean;
 }
 
-export function AdminLoginForm({ storeName, supabaseConfigured }: AdminLoginFormProps) {
+export function AdminLoginForm({ storeName, passwordConfigured }: AdminLoginFormProps) {
   const router = useRouter();
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const canUseSupabaseAuth = supabaseConfigured && isBrowserSupabaseConfigured();
-
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-
-    if (!canUseSupabaseAuth) {
-      setError("La configuration Supabase Auth n'est pas active sur cet environnement.");
-      return;
-    }
-
     setIsSubmitting(true);
+
     try {
-      const supabase = createSupabaseBrowserClient();
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
-      if (signInError || !data.user) {
-        setError('Identifiants invalides. Vérifiez votre adresse e-mail et votre mot de passe.');
+      const result = await signInAdminAction({ password });
+      if (!result.ok) {
+        setError(result.error);
         return;
       }
-
-      const appMeta = data.user.app_metadata as Record<string, unknown> | undefined;
-      if (appMeta?.role !== 'owner') {
-        await supabase.auth.signOut();
-        setError('Accès refusé : ce compte ne dispose pas des privilèges administrateur.');
-        return;
-      }
-
-      router.push('/admin');
+      router.replace('/admin');
       router.refresh();
     } catch {
       setError('Impossible de joindre le service d’authentification. Réessayez.');
@@ -82,12 +59,12 @@ export function AdminLoginForm({ storeName, supabaseConfigured }: AdminLoginForm
           <div className="flex items-center justify-center gap-2 border-b border-line bg-night px-6 py-3 text-white">
             <Lock className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
             <p className="text-xs font-semibold uppercase tracking-wider">
-              Accès restreint · Compte unique
+              Accès restreint · Mot de passe unique
             </p>
           </div>
 
           <div className="p-6 sm:p-7">
-            {canUseSupabaseAuth ? (
+            {passwordConfigured ? (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {error && (
                   <div
@@ -100,30 +77,16 @@ export function AdminLoginForm({ storeName, supabaseConfigured }: AdminLoginForm
                 )}
 
                 <div>
-                  <label htmlFor="admin-email" className="label">
-                    Adresse e-mail
-                  </label>
-                  <input
-                    id="admin-email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(event) => setEmail(event.target.value)}
-                    placeholder="admin@event-gift.cm"
-                    className="field"
-                  />
-                </div>
-
-                <div>
                   <label htmlFor="admin-password" className="label">
                     Mot de passe
                   </label>
                   <input
                     id="admin-password"
+                    name="password"
                     type="password"
                     autoComplete="current-password"
                     required
+                    autoFocus
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     placeholder="••••••••"
@@ -133,7 +96,7 @@ export function AdminLoginForm({ storeName, supabaseConfigured }: AdminLoginForm
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || password.length === 0}
                   className="btn btn-primary btn-md w-full"
                 >
                   {isSubmitting ? (
@@ -151,13 +114,12 @@ export function AdminLoginForm({ storeName, supabaseConfigured }: AdminLoginForm
                 <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-xs font-medium text-amber-800">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
-                    Supabase Auth n&apos;est pas configuré sur cet environnement. En
-                    développement local sans Supabase, l&apos;accès reste désactivé ici.
+                    Aucun mot de passe administrateur n&apos;est configuré sur cet environnement.
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">
-                  Renseignez les clés <code>NEXT_PUBLIC_SUPABASE_URL</code> et{' '}
-                  <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> pour activer la connexion.
+                  Renseignez la variable <code>ADMIN_PASSWORD</code> dans le fichier{' '}
+                  <code>.env.local</code> puis redémarrez le serveur pour activer la connexion.
                 </p>
               </div>
             )}
