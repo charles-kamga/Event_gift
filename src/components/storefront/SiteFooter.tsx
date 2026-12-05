@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Truck, Gift, ShieldCheck } from 'lucide-react';
 import type { StoreSettingsDTO } from '@/shared/types/commerce';
 
 interface SiteFooterProps {
@@ -8,7 +8,7 @@ interface SiteFooterProps {
 
 export function SiteFooter({ settings }: SiteFooterProps) {
   return (
-    <footer className="mt-20 border-t border-line bg-night text-white">
+    <footer className="mt-20 border-t border-line bg-night-deep text-white">
       <div className="container-page grid gap-10 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-4 sm:col-span-2 lg:col-span-1">
           <div className="flex items-center gap-3">
@@ -19,7 +19,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
                 className="h-9 w-9 object-contain"
               />
             </span>
-            <span className="font-serif text-lg font-semibold">{settings.storeName}</span>
+            <span className="font-display text-lg font-semibold">{settings.storeName}</span>
           </div>
           <p className="text-sm leading-relaxed text-white/70">
             Cadeaux d&apos;événements, électroménager et high-tech sélectionnés avec soin à
@@ -57,18 +57,27 @@ export function SiteFooter({ settings }: SiteFooterProps) {
 
         <div>
           <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            Commander
+            Nos engagements
           </h3>
-          <ol className="space-y-2 text-sm text-white/80">
-            <li>1. Ajoutez vos articles au panier.</li>
-            <li>2. Vérifiez votre total en FCFA.</li>
-            <li>3. Finalisez sur WhatsApp avec notre équipe.</li>
-          </ol>
+          <ul className="space-y-2 text-sm text-white/80">
+            <li className="flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 text-gold-soft" aria-hidden="true" />
+              Produits au meilleur prix
+            </li>
+            <li className="flex items-center gap-2">
+              <Gift className="h-4 w-4 text-gold-soft" aria-hidden="true" />
+              Emballage soigné sur mesure
+            </li>
+            <li className="flex items-center gap-2">
+              <Truck className="h-4 w-4 text-gold-soft" aria-hidden="true" />
+              Livraison Yaoundé &amp; hors-ville
+            </li>
+          </ul>
         </div>
 
         <div>
           <h3 className="mb-4 text-xs font-semibold uppercase tracking-[0.18em] text-gold">
-            Contact
+            Contact &amp; règlement
           </h3>
           <a
             href={`https://wa.me/${settings.whatsappPhone.replace(/\D/g, '')}`}
@@ -80,7 +89,12 @@ export function SiteFooter({ settings }: SiteFooterProps) {
             WhatsApp : {settings.whatsappPhone}
           </a>
           <p className="mt-3 text-sm text-white/60">{settings.city}, Cameroun</p>
-          <p className="mt-1 text-sm text-white/60">Paiement Orange Money &amp; MTN MoMo</p>
+          <p className="mt-1 text-sm text-white/60">
+            Paiement Orange Money &amp; MTN MoMo
+          </p>
+          <p className="mt-1 text-sm text-white/60">
+            Dépôt privé + preuve de reçu
+          </p>
         </div>
       </div>
 

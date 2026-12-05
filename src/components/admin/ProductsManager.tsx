@@ -138,14 +138,7 @@ export function ProductsManager({ products, categories }: ProductsManagerProps) 
       </div>
 
       {feedback && (
-        <div
-          role="status"
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
-          }`}
-        >
+        <div role="status" className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-error'}`}>
           {feedback.message}
         </div>
       )}
@@ -168,7 +161,7 @@ export function ProductsManager({ products, categories }: ProductsManagerProps) 
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-night/5 text-night">
             <Package className="h-6 w-6" aria-hidden="true" />
           </span>
-          <p className="font-serif text-xl font-semibold text-ink">Aucun produit</p>
+          <p className="font-display text-xl font-semibold text-ink">Aucun produit</p>
           <p className="max-w-sm text-sm text-muted">
             Ajustez la recherche ou créez votre premier article.
           </p>
@@ -197,25 +190,23 @@ export function ProductsManager({ products, categories }: ProductsManagerProps) 
                     {product.name}
                   </p>
                   {!product.isActive && (
-                    <span className="badge bg-zinc-100 text-zinc-600">Inactif</span>
+                    <span className="badge badge-muted">Inactif</span>
                   )}
                   {product.isFeatured && (
-                    <span className="badge bg-gold-pale text-gold">À la une</span>
+                    <span className="badge badge-gold">À la une</span>
                   )}
                   {product.isWeddingGift && (
-                    <span className="badge bg-night/10 text-night">Cadeau</span>
+                    <span className="badge badge-terracotta">Cadeau</span>
                   )}
                   {product.isFragile && (
-                    <span className="badge bg-rose-50 text-rose-700">Fragile</span>
+                    <span className="badge badge-warning">Fragile</span>
                   )}
                 </div>
                 <p className="mt-1 text-xs text-muted">
                   {product.categoryName ?? 'Sans catégorie'} ·{' '}
                   {PRODUCT_SIZE_TIER_LABELS[product.sizeTier]}
                 </p>
-                <p className="mt-1 text-sm font-semibold text-night">
-                  {formatXAF(product.unitPriceXaf)}
-                </p>
+                <p className="mt-1 price text-sm font-semibold">{formatXAF(product.unitPriceXaf)}</p>
               </div>
 
               <div className="flex shrink-0 items-center gap-1">
@@ -244,7 +235,7 @@ export function ProductsManager({ products, categories }: ProductsManagerProps) 
                   type="button"
                   onClick={() => void remove(product)}
                   disabled={pendingId === product.id}
-                  className="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+                  className="btn btn-ghost btn-sm text-error hover:bg-error-soft"
                   title="Supprimer"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -328,7 +319,7 @@ function ProductForm({
   return (
     <form onSubmit={handleSubmit} className="card overflow-hidden">
       <div className="flex items-center justify-between border-b border-line bg-night px-5 py-3 text-white">
-        <p className="font-serif text-lg font-semibold">
+        <p className="font-display text-lg font-semibold">
           {product ? `Modifier « ${product.name} »` : 'Nouveau produit'}
         </p>
         <button
@@ -447,10 +438,7 @@ function ProductForm({
         </div>
 
         {error && (
-          <p
-            role="alert"
-            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 lg:col-span-2"
-          >
+          <p role="alert" className="alert alert-error lg:col-span-2">
             {error}
           </p>
         )}

@@ -12,13 +12,13 @@ interface ProductCardProps {
 
 export function ProductCard({ product }: ProductCardProps) {
   return (
-    <article className="group card flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card)]">
+    <article className="group card-interactive flex h-full flex-col overflow-hidden">
       <Link href={`/produit/${product.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-surface">
         {product.imagePath ? (
           <img
             src={product.imagePath}
             alt={product.name}
-            loading="lazy"
+            loading={product.priority ? 'eager' : 'lazy'}
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
           />
         ) : (
@@ -35,9 +35,14 @@ export function ProductCard({ product }: ProductCardProps) {
             </span>
           )}
           {product.isFragile && (
-            <span className="badge bg-rose-50 text-rose-700">
+            <span className="badge badge-warning">
               <ShieldAlert className="mr-1 h-3 w-3" aria-hidden="true" />
               Fragile
+            </span>
+          )}
+          {product.isFeatured && (
+            <span className="badge badge-terracotta">
+              À la une
             </span>
           )}
         </div>
@@ -47,7 +52,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
           {product.categoryName ?? 'Sélection'}
         </p>
-        <h3 className="mt-1 line-clamp-2 font-serif text-xl font-semibold leading-snug text-ink">
+        <h3 className="mt-1 line-clamp-2 font-display text-xl font-semibold leading-snug text-ink">
           <Link href={`/produit/${product.slug}`} className="transition-colors hover:text-night">
             {product.name}
           </Link>
@@ -58,7 +63,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="mt-auto flex items-end justify-between gap-3 pt-5">
           <div>
-            <p className="text-lg font-bold text-night">{formatXAF(product.unitPriceXaf)}</p>
+            <p className="price price-lg">{formatXAF(product.unitPriceXaf)}</p>
             <p className="text-[11px] text-muted">
               {PRODUCT_SIZE_TIER_LABELS[product.sizeTier]}
             </p>

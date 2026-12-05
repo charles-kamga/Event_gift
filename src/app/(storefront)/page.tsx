@@ -23,17 +23,17 @@ export default async function HomePage() {
 
   return (
     <>
-      {/* Hero éditorial */}
+      {/* Hero éditorial — center aligned, max-w-narrow */}
       <section className="container-page grid items-center gap-12 py-14 sm:py-20 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
-        <div className="animate-[var(--animate-fade-up)]">
+        <div className="max-w-xl animate-[var(--animate-fade-up)]">
           <span className="eyebrow inline-flex items-center gap-2">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
             {settings.storeName} · {settings.city}
           </span>
-          <h1 className="mt-5 font-serif text-4xl font-semibold leading-[1.05] tracking-tight text-night sm:text-5xl lg:text-6xl">
+          <h1 className="mt-5 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-night sm:text-5xl lg:text-6xl text-balance">
             Des cadeaux qui restent dans les mémoires.
           </h1>
-          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">
+          <p className="mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg text-pretty">
             Mariages, anniversaires, naissances, crémaillères ou simples attentions : nous
             sélectionnons des pièces utiles et élégantes, emballées avec soin et livrées partout
             où vous êtes.
@@ -52,22 +52,22 @@ export default async function HomePage() {
           <dl className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-line pt-6">
             <div>
               <dt className="text-xs uppercase tracking-wider text-muted">Prix</dt>
-              <dd className="mt-1 font-serif text-lg font-semibold text-night">En FCFA</dd>
+              <dd className="mt-1 font-display text-lg font-semibold text-night">En FCFA</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wider text-muted">Emballage</dt>
-              <dd className="mt-1 font-serif text-lg font-semibold text-night">Sur mesure</dd>
+              <dd className="mt-1 font-display text-lg font-semibold text-night">Sur mesure</dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wider text-muted">Livraison</dt>
-              <dd className="mt-1 font-serif text-lg font-semibold text-night">Yaoundé &amp; plus</dd>
+              <dd className="mt-1 font-display text-lg font-semibold text-night">Yaoundé &amp; plus</dd>
             </div>
           </dl>
         </div>
 
-        <div className="relative animate-[var(--animate-fade-in)]">
+        <div className="relative animate-[var(--animate-fade-in)] animate-stagger-1">
           <div className="absolute -inset-4 rounded-[2.5rem] bg-gold/10 blur-2xl" aria-hidden="true" />
-          <div className="relative overflow-hidden rounded-[2rem] border border-line bg-paper shadow-[var(--shadow-soft)]">
+          <div className="relative overflow-hidden rounded-[2rem] border border-line bg-paper shadow-soft">
             <img
               src="/products/machine-cafe-expresso.webp"
               alt="Machine à café expresso — sélection Event Gift"
@@ -80,7 +80,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Engagements */}
+      {/* Engagements — 3 piliers */}
       <section className="border-y border-line bg-paper">
         <div className="container-page grid gap-8 py-12 sm:grid-cols-3">
           {[
@@ -105,7 +105,7 @@ export default async function HomePage() {
                 <item.icon className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h3 className="font-serif text-lg font-semibold text-ink">{item.title}</h3>
+                <h3 className="font-display text-lg font-semibold text-ink">{item.title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{item.text}</p>
               </div>
             </div>
@@ -113,7 +113,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Catégories */}
+      {/* Catégories — grille 2/3 cols */}
       {categories.length > 0 && (
         <section className="container-page py-16 sm:py-20">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -132,13 +132,13 @@ export default async function HomePage() {
               <Link
                 key={category.id}
                 href={`/catalogue?categorie=${encodeURIComponent(category.slug)}`}
-                className="group card flex flex-col justify-between p-7 transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card)]"
+                className="group card-interactive flex flex-col justify-between p-7"
               >
                 <div>
                   <span className="flex h-12 w-12 items-center justify-center rounded-full bg-night/5 text-night">
                     <Gift className="h-6 w-6" aria-hidden="true" />
                   </span>
-                  <h3 className="mt-5 font-serif text-2xl font-semibold text-ink transition-colors group-hover:text-night">
+                  <h3 className="mt-5 font-display text-2xl font-semibold text-ink transition-colors group-hover:text-night">
                     {category.name}
                   </h3>
                   <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
@@ -155,7 +155,7 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Sélection */}
+      {/* Sélection — produits featured */}
       <section className="container-page pb-16 sm:pb-20">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -174,25 +174,25 @@ export default async function HomePage() {
           </div>
         ) : (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
+            {products.map((product, index) => (
+              <ProductCard key={product.id} product={product} priority={index < 2} />
             ))}
           </div>
         )}
       </section>
 
-      {/* CTA WhatsApp */}
+      {/* CTA WhatsApp — terracotta, warm accent */}
       <section className="container-page pb-20">
         <div className="relative overflow-hidden rounded-[2rem] bg-night px-6 py-12 text-white sm:px-12 sm:py-16">
-          <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-gold/20 blur-3xl" aria-hidden="true" />
+          <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-terracotta/20 blur-3xl" aria-hidden="true" />
           <div className="relative max-w-2xl">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-gold">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-terracotta-soft">
               Conseil personnalisé
             </p>
-            <h2 className="mt-3 font-serif text-3xl font-semibold leading-tight sm:text-4xl">
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl text-balance">
               Un événement à préparer ? Parlons-en.
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-white/75 sm:text-base">
+            <p className="mt-4 text-sm leading-relaxed text-white/75 sm:text-base text-pretty">
               Dites-nous l&apos;occasion, votre budget et la personne à surprendre. Nous vous
               proposons une sélection et finalisons le règlement directement sur WhatsApp.
             </p>
@@ -200,7 +200,7 @@ export default async function HomePage() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-gold btn-lg mt-8"
+              className="btn btn-terracotta btn-lg mt-8"
             >
               <MessageCircle className="h-5 w-5" aria-hidden="true" />
               Discuter sur WhatsApp

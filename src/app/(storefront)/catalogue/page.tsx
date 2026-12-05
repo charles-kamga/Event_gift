@@ -31,10 +31,10 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
     <div className="container-page py-12 sm:py-16">
       <div className="max-w-2xl">
         <p className="eyebrow">{evenement ? 'Idées cadeaux' : 'Catalogue'}</p>
-        <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-night sm:text-5xl">
+        <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-night sm:text-5xl text-balance">
           {activeCategory ? activeCategory.name : evenement ? 'Cadeaux d’événements' : 'Toutes nos pièces'}
         </h1>
-        <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">
+        <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base text-pretty">
           {activeCategory
             ? activeCategory.description
             : 'Électroménager, high-tech et cadeaux d’événements sélectionnés pour leur qualité et leur élégance.'}
@@ -59,11 +59,7 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
         <div className="flex flex-wrap gap-2">
           <Link
             href="/catalogue"
-            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-              !categorie && !evenement
-                ? 'bg-night text-white'
-                : 'border border-line text-muted hover:border-night hover:text-night'
-            }`}
+            className={`admin-filter-pill ${!categorie && !evenement ? 'admin-filter-pill-active' : 'admin-filter-pill-inactive'}`}
           >
             Tout
           </Link>
@@ -71,22 +67,14 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
             <Link
               key={category.id}
               href={`/catalogue?categorie=${encodeURIComponent(category.slug)}`}
-              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                categorie === category.slug
-                  ? 'bg-night text-white'
-                  : 'border border-line text-muted hover:border-night hover:text-night'
-              }`}
+              className={`admin-filter-pill ${categorie === category.slug ? 'admin-filter-pill-active' : 'admin-filter-pill-inactive'}`}
             >
               {category.name}
             </Link>
           ))}
           <Link
             href="/catalogue?evenement=1"
-            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-              evenement
-                ? 'bg-gold text-night'
-                : 'border border-gold/40 text-gold hover:bg-gold-pale'
-            }`}
+            className={`admin-filter-pill ${evenement ? 'admin-filter-pill-active bg-gold text-night' : 'admin-filter-pill-inactive border-gold/40 text-gold hover:bg-gold-pale'}`}
           >
             Idées cadeaux
           </Link>
@@ -96,7 +84,7 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
       <div className="mt-8">
         {products.length === 0 ? (
           <div className="card p-12 text-center">
-            <h2 className="font-serif text-2xl font-semibold text-ink">Aucun article trouvé</h2>
+            <h2 className="font-display text-2xl font-semibold text-ink">Aucun article trouvé</h2>
             <p className="mt-2 text-sm text-muted">
               Essayez une autre recherche ou explorez l&apos;ensemble du catalogue.
             </p>
@@ -110,8 +98,8 @@ export default async function CataloguePage({ searchParams }: CataloguePageProps
               {products.length} article{products.length > 1 ? 's' : ''}
             </p>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {products.map((product) => (
-                <ProductCard key={product.id} product={product} />
+              {products.map((product, index) => (
+                <ProductCard key={product.id} product={product} priority={index < 3} />
               ))}
             </div>
           </>

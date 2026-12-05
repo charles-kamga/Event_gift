@@ -107,7 +107,7 @@ export function AdminShell({
   return (
     <div className="min-h-screen bg-surface lg:flex">
       {/* Sidebar desktop */}
-      <aside className="hidden w-72 shrink-0 flex-col border-r border-night-deep/40 bg-night text-white lg:flex">
+      <aside className="admin-sidebar">
         <SidebarContent storeName={storeName} pathname={pathname} />
         <SidebarFooter session={session} />
       </aside>
@@ -120,16 +120,16 @@ export function AdminShell({
             <button
               type="button"
               aria-label="Fermer le menu"
-              className="absolute inset-0 bg-night/50 backdrop-blur-sm"
+              className="drawer-backdrop"
               onClick={() => setOpen(false)}
             />
-            <aside className="absolute left-0 top-0 flex h-full w-[85%] max-w-xs flex-col bg-night text-white shadow-2xl">
+            <aside className="drawer-panel bg-night text-white" role="navigation">
               <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-                <span className="font-serif text-lg font-semibold">{storeName}</span>
+                <span className="font-display text-lg font-semibold">{storeName}</span>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+                  className="btn btn-ghost h-9 w-9 px-0 text-white/70 hover:bg-white/10 hover:text-white"
                   aria-label="Fermer le menu"
                 >
                   <X className="h-5 w-5" />
@@ -144,7 +144,7 @@ export function AdminShell({
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
-        <header className="sticky top-0 z-30 border-b border-line bg-surface/90 backdrop-blur">
+        <header className="admin-topbar">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-10">
             <button
               type="button"
@@ -159,7 +159,7 @@ export function AdminShell({
               <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-gold">
                 Administration
               </p>
-              <h1 className="truncate font-serif text-lg font-semibold text-night">
+              <h1 className="truncate font-display text-lg font-semibold text-night">
                 {activeLabel}
               </h1>
             </div>
@@ -167,8 +167,8 @@ export function AdminShell({
             <span
               className={`badge hidden sm:inline-flex ${
                 storageBackend === 'supabase'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : 'bg-amber-50 text-amber-700'
+                  ? 'badge-success'
+                  : 'badge-warning'
               }`}
               title="Source de données active"
             >
@@ -188,7 +188,7 @@ export function AdminShell({
         </header>
 
         {isPreview && (
-          <div className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-center text-xs font-medium text-amber-800 sm:px-6 lg:px-10">
+          <div className="border-b border-warning-soft bg-warning-soft px-4 py-2 text-center text-xs font-medium text-warning sm:px-6 lg:px-10">
             Aperçu local : Supabase Auth n&apos;est pas actif sur cet environnement.
           </div>
         )}
@@ -220,7 +220,7 @@ function SidebarContent({
             />
           </span>
           <div className="min-w-0">
-            <p className="truncate font-serif text-base font-semibold">{storeName}</p>
+            <p className="truncate font-display text-base font-semibold text-white">{storeName}</p>
             <p className="text-[10px] uppercase tracking-[0.18em] text-white/50">
               Back-office
             </p>
@@ -242,11 +242,7 @@ function SidebarContent({
                   <li key={item.href}>
                     <Link
                       href={item.href}
-                      className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                        active
-                          ? 'bg-white/10 text-white'
-                          : 'text-white/65 hover:bg-white/5 hover:text-white'
-                      }`}
+                      className={`admin-nav-item ${active ? 'admin-nav-item-active' : ''}`}
                       aria-current={active ? 'page' : undefined}
                     >
                       <Icon

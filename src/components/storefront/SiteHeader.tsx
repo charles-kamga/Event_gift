@@ -72,7 +72,7 @@ export function SiteHeader({ storeName, whatsappPhone, logoPath }: SiteHeaderPro
               <img src={logo} alt={storeName} className="h-9 w-9 object-contain" />
             </span>
             <span className="hidden min-w-0 sm:block">
-              <span className="block truncate font-serif text-lg font-semibold leading-tight text-night">
+              <span className="block truncate font-display text-lg font-semibold leading-tight text-night">
                 {storeName}
               </span>
               <span className="block text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
@@ -86,7 +86,7 @@ export function SiteHeader({ storeName, whatsappPhone, logoPath }: SiteHeaderPro
               <Link
                 key={item.href}
                 href={item.href}
-                className="rounded-full px-4 py-2 text-sm font-medium text-muted transition-colors hover:bg-night/5 hover:text-night"
+                className="nav-link"
               >
                 {item.label}
               </Link>
@@ -98,7 +98,7 @@ export function SiteHeader({ storeName, whatsappPhone, logoPath }: SiteHeaderPro
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn btn-outline hidden h-11 px-4 lg:inline-flex"
+              className="btn btn-terracotta hidden h-11 px-4 lg:inline-flex"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               WhatsApp
@@ -137,13 +137,13 @@ export function SiteHeader({ storeName, whatsappPhone, logoPath }: SiteHeaderPro
           <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
             <button
               type="button"
-              className="absolute inset-0 bg-night/40 backdrop-blur-sm"
+              className="drawer-backdrop"
               onClick={() => setMenuOpen(false)}
               aria-label="Fermer le menu"
             />
-            <nav className="absolute right-0 top-0 flex h-full w-[82%] max-w-sm flex-col bg-paper p-6 shadow-2xl">
+            <nav className="drawer-panel" role="navigation">
               <div className="flex items-center justify-between border-b border-line pb-4">
-                <span className="font-serif text-lg font-semibold text-night">Menu</span>
+                <span className="font-display text-lg font-semibold text-night">Menu</span>
                 <button
                   type="button"
                   onClick={() => setMenuOpen(false)}
@@ -169,9 +169,9 @@ export function SiteHeader({ storeName, whatsappPhone, logoPath }: SiteHeaderPro
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setMenuOpen(false)}
-                  className="mt-2 flex items-center gap-3 rounded-xl bg-gold-pale px-4 py-3 text-base font-semibold text-night"
+                  className="mt-2 flex items-center gap-3 rounded-xl bg-terracotta-pale px-4 py-3 text-base font-semibold text-terracotta"
                 >
-                  <MessageCircle className="h-5 w-5 text-gold" aria-hidden="true" />
+                  <MessageCircle className="h-5 w-5" aria-hidden="true" />
                   Contacter sur WhatsApp
                 </a>
               </div>

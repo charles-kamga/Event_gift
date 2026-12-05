@@ -120,18 +120,10 @@ export function OrdersBoard({ orders }: OrdersBoardProps) {
               key={item.key}
               type="button"
               onClick={() => setFilter(item.key)}
-              className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-colors ${
-                active
-                  ? 'bg-night text-white'
-                  : 'border border-line bg-paper text-muted hover:border-night hover:text-night'
-              }`}
+              className={`admin-filter-pill ${active ? 'admin-filter-pill-active' : 'admin-filter-pill-inactive'}`}
             >
               {item.label}
-              <span
-                className={`rounded-full px-1.5 text-[11px] font-bold ${
-                  active ? 'bg-white/15 text-white' : 'bg-night/5 text-night'
-                }`}
-              >
+              <span className={`rounded-full px-1.5 text-[11px] font-bold ${active ? 'bg-white/15 text-white' : 'bg-night/5 text-night'}`}>
                 {counts.get(item.key) ?? 0}
               </span>
             </button>
@@ -140,14 +132,7 @@ export function OrdersBoard({ orders }: OrdersBoardProps) {
       </div>
 
       {feedback && (
-        <div
-          role="status"
-          className={`flex items-start gap-2 rounded-xl border px-4 py-3 text-sm ${
-            feedback.type === 'success'
-              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-              : 'border-rose-200 bg-rose-50 text-rose-800'
-          }`}
-        >
+        <div role="status" className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-error'}`}>
           {feedback.type === 'success' ? (
             <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           ) : (
@@ -169,7 +154,7 @@ export function OrdersBoard({ orders }: OrdersBoardProps) {
           <span className="flex h-12 w-12 items-center justify-center rounded-full bg-night/5 text-night">
             <ClipboardList className="h-6 w-6" aria-hidden="true" />
           </span>
-          <p className="font-serif text-xl font-semibold text-ink">
+          <p className="font-display text-xl font-semibold text-ink">
             Aucune commande dans cette vue
           </p>
           <p className="max-w-sm text-sm text-muted">
@@ -226,7 +211,7 @@ function OrderCard({
       <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="font-serif text-xl font-semibold text-night">
+            <h2 className="font-display text-xl font-semibold text-night">
               {order.orderNumber}
             </h2>
             <StatusBadge status={order.status} />
@@ -246,7 +231,7 @@ function OrderCard({
                 href={`https://wa.me/${whatsappPhone}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 font-medium text-emerald-700 hover:underline"
+                className="inline-flex items-center gap-1.5 font-medium text-success hover:underline"
               >
                 <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" />
                 {order.customerPhone}
@@ -257,9 +242,7 @@ function OrderCard({
 
         <div className="text-right">
           <p className="text-[10px] uppercase tracking-wider text-muted">Total articles</p>
-          <p className="font-serif text-2xl font-semibold text-night tabular-nums">
-            {formatXAF(order.totalXaf)}
-          </p>
+          <p className="price text-2xl font-semibold">{formatXAF(order.totalXaf)}</p>
         </div>
       </div>
 
@@ -276,7 +259,7 @@ function OrderCard({
                   {item.productNameSnapshot}
                   <span className="text-muted"> × {item.quantity}</span>
                 </span>
-                <span className="shrink-0 font-medium tabular-nums">
+                <span className="shrink-0 font-medium tabular-nums price">
                   {formatXAF(item.lineTotalXaf)}
                 </span>
               </li>
@@ -308,7 +291,7 @@ function OrderCard({
               </div>
             )}
             {order.hasFragileItems && (
-              <p className="text-[11px] font-medium text-amber-700">
+              <p className="text-[11px] font-medium text-warning">
                 Contient un article fragile
               </p>
             )}
@@ -355,11 +338,11 @@ function OrderCard({
 
       <div className="p-5 sm:p-6">
         <details className="group">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted hover:text-night">
+          <summary className="details-summary">
             <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" aria-hidden="true" />
             Détails de livraison
           </summary>
-          <div className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+          <div className="details-content">
             <p>
               <span className="text-muted">Adresse : </span>
               {order.deliveryAddress}
@@ -405,7 +388,7 @@ function OrderCard({
                 type="button"
                 disabled={pending}
                 onClick={() => void onVerify('REJECT')}
-                className="btn btn-outline btn-sm text-rose-600 hover:border-rose-300"
+                className="btn btn-outline btn-sm text-error hover:border-error"
               >
                 <XCircle className="h-4 w-4" aria-hidden="true" />
                 Refuser
@@ -421,7 +404,7 @@ function OrderCard({
               onClick={() => void onAdvance(status)}
               className={`btn btn-sm ${
                 status === 'CANCELLED'
-                  ? 'btn-outline text-rose-600 hover:border-rose-300'
+                  ? 'btn-outline text-error hover:border-error'
                   : 'btn-outline'
               }`}
             >

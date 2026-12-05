@@ -86,7 +86,7 @@ export function CartView() {
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-night/5 text-night">
           <Package className="h-8 w-8" aria-hidden="true" />
         </div>
-        <h2 className="mt-6 font-serif text-2xl font-semibold text-ink">Votre sélection est vide</h2>
+        <h2 className="mt-6 font-display text-2xl font-semibold text-ink">Votre sélection est vide</h2>
         <p className="mt-2 text-sm text-muted">
           Parcourez le catalogue et ajoutez les cadeaux qui vous plaisent.
         </p>
@@ -108,7 +108,7 @@ export function CartView() {
           <button
             type="button"
             onClick={clearCart}
-            className="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+            className="btn btn-ghost btn-sm text-error hover:bg-error-soft"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             Vider
@@ -149,7 +149,7 @@ export function CartView() {
                   <button
                     type="button"
                     onClick={() => removeItem(item.productId)}
-                    className="btn btn-ghost h-8 w-8 shrink-0 px-0 text-muted hover:text-rose-600"
+                    className="btn btn-ghost h-8 w-8 shrink-0 px-0 text-muted hover:text-error"
                     aria-label={`Retirer ${item.name}`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -178,7 +178,7 @@ export function CartView() {
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
-                  <p className="text-base font-bold text-night tabular-nums">
+                  <p className="price price-lg">
                     {formatXAF(item.unitPriceXaf * item.quantity)}
                   </p>
                 </div>
@@ -188,13 +188,11 @@ export function CartView() {
         </div>
       </div>
 
-      <aside className="card p-6 lg:sticky lg:top-24">
-        <h2 className="font-serif text-2xl font-semibold text-ink">Récapitulatif</h2>
+      <aside className="card-elevated p-6 lg:sticky lg:top-24">
+        <h2 className="font-display text-2xl font-semibold text-ink">Récapitulatif</h2>
         <div className="mt-4 flex items-baseline justify-between border-b border-line pb-4">
           <span className="text-sm text-muted">Sous-total articles</span>
-          <span className="text-2xl font-bold text-night tabular-nums">
-            {formatXAF(estimatedSubtotalXaf)}
-          </span>
+          <span className="price price-xl">{formatXAF(estimatedSubtotalXaf)}</span>
         </div>
         <p className="mt-2 text-xs leading-relaxed text-muted">
           Hors emballage cadeau et livraison. Le règlement et les options se finalisent sur
@@ -232,7 +230,7 @@ export function CartView() {
           </div>
 
           {error && (
-            <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+            <p role="alert" className="alert alert-error">
               {error}
             </p>
           )}
@@ -240,7 +238,7 @@ export function CartView() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn btn-gold btn-md w-full"
+            className="btn btn-terracotta btn-md w-full"
           >
             {isSubmitting ? (
               <>

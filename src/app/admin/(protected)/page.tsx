@@ -33,7 +33,7 @@ export default async function AdminDashboardPage() {
     <div className="space-y-8">
       <header>
         <p className="eyebrow">Vue d&apos;ensemble</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-night sm:text-4xl">
+        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-night sm:text-4xl">
           Bonjour, Dr Kengne
         </h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
@@ -54,7 +54,7 @@ export default async function AdminDashboardPage() {
           value={String(kpis.awaitingVerificationCount)}
           hint="Règlements en attente"
           icon={CircleAlert}
-          tone="amber"
+          variant="warning"
           href="/admin/commandes"
         />
         <KpiCard
@@ -62,7 +62,7 @@ export default async function AdminDashboardPage() {
           value={String(kpis.ordersToPrepareCount)}
           hint="Commandes payées"
           icon={ShoppingBag}
-          tone="indigo"
+          variant="info"
           href="/admin/commandes"
         />
         <KpiCard
@@ -70,27 +70,27 @@ export default async function AdminDashboardPage() {
           value={formatXAF(kpis.collectedRevenueXaf)}
           hint={`${kpis.paidOrdersCount} commande${kpis.paidOrdersCount > 1 ? 's' : ''} payée${kpis.paidOrdersCount > 1 ? 's' : ''}`}
           icon={Banknote}
-          tone="emerald"
+          variant="success"
         />
         <KpiCard
           label="Produits actifs"
           value={String(kpis.activeProductsCount)}
           hint={`sur ${kpis.totalProductsCount} au catalogue`}
           icon={Package}
-          tone="night"
+          variant="primary"
           href="/admin/produits"
         />
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="card flex flex-col p-5 sm:p-6">
+        <section className="admin-kpi-card">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-warning-soft text-warning">
                 <ClipboardList className="h-5 w-5" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="font-serif text-xl font-semibold text-ink">
+                <h2 className="font-display text-xl font-semibold text-ink">
                   Règlements à vérifier
                 </h2>
                 <p className="text-xs text-muted">
@@ -121,13 +121,13 @@ export default async function AdminDashboardPage() {
           </Link>
         </section>
 
-        <section className="card flex flex-col p-5 sm:p-6">
+        <section className="admin-kpi-card">
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-full bg-night/5 text-night">
               <ShoppingBag className="h-5 w-5" aria-hidden="true" />
             </span>
             <div>
-              <h2 className="font-serif text-xl font-semibold text-ink">
+              <h2 className="font-display text-xl font-semibold text-ink">
                 Dernières commandes
               </h2>
               <p className="text-xs text-muted">Les 5 plus récentes</p>
@@ -148,14 +148,14 @@ export default async function AdminDashboardPage() {
         </section>
       </div>
 
-      <section className="rounded-3xl bg-night p-6 text-white sm:p-8">
+      <section className="rounded-2xl bg-night p-6 text-white sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-xl">
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-gold">
+            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-terracotta-soft">
               <Sparkles className="h-4 w-4" aria-hidden="true" />
               Raccourcis
             </p>
-            <h2 className="mt-2 font-serif text-2xl font-semibold">
+            <h2 className="mt-2 font-display text-2xl font-semibold">
               Gérez votre boutique en quelques gestes
             </h2>
             <p className="mt-2 text-sm text-white/65">
@@ -182,34 +182,34 @@ function KpiCard({
   value,
   hint,
   icon: Icon,
-  tone,
+  variant,
   href,
 }: {
   label: string;
   value: string;
   hint: string;
   icon: typeof Package;
-  tone: 'amber' | 'indigo' | 'emerald' | 'night';
+  variant: 'primary' | 'success' | 'warning' | 'info';
   href?: string;
 }) {
-  const tones: Record<string, string> = {
-    amber: 'bg-amber-50 text-amber-700',
-    indigo: 'bg-indigo-50 text-indigo-700',
-    emerald: 'bg-emerald-50 text-emerald-700',
-    night: 'bg-night/5 text-night',
+  const variants: Record<string, string> = {
+    primary: 'bg-night-soft text-night',
+    success: 'bg-success-soft text-success',
+    warning: 'bg-warning-soft text-warning',
+    info: 'bg-terracotta-pale text-terracotta',
   };
 
   const content = (
-    <div className="card flex h-full flex-col p-5 transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card)]">
+    <div className="admin-kpi-card">
       <div className="flex items-center justify-between">
-        <span className={`flex h-10 w-10 items-center justify-center rounded-full ${tones[tone]}`}>
+        <span className={`flex h-10 w-10 items-center justify-center rounded-full ${variants[variant]}`}>
           <Icon className="h-5 w-5" aria-hidden="true" />
         </span>
         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
           {label}
         </span>
       </div>
-      <p className="mt-4 font-serif text-2xl font-semibold text-night tabular-nums">
+      <p className="mt-4 font-display text-2xl font-semibold text-night tabular-nums">
         {value}
       </p>
       <p className="mt-1 text-xs text-muted">{hint}</p>
@@ -240,9 +240,7 @@ function OrderRow({ order }: { order: AdminOrderDTO }) {
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <StatusBadge status={order.status} />
-        <span className="text-sm font-semibold text-night tabular-nums">
-          {formatXAF(order.totalXaf)}
-        </span>
+        <span className="price text-sm font-semibold">{formatXAF(order.totalXaf)}</span>
       </div>
     </li>
   );
