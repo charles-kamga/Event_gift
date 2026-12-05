@@ -48,7 +48,19 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
   };
 
   const handleAddToCart = () => {
-    addItem(product, clampedQuantity);
+    addItem(
+      {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        unitPriceXaf: product.unitPriceXaf,
+        imagePath: product.imagePath,
+        sizeTier: product.sizeTier,
+        isFragile: product.isFragile,
+        isWeddingGift: product.isWeddingGift,
+      },
+      clampedQuantity
+    );
     setJustAdded(true);
     if (timerRef.current) {
       clearTimeout(timerRef.current);
@@ -59,39 +71,51 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
   };
 
   const handleOrderNow = () => {
-    addItem(product, clampedQuantity);
+    addItem(
+      {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        unitPriceXaf: product.unitPriceXaf,
+        imagePath: product.imagePath,
+        sizeTier: product.sizeTier,
+        isFragile: product.isFragile,
+        isWeddingGift: product.isWeddingGift,
+      },
+      clampedQuantity
+    );
     router.push('/commande');
   };
 
   return (
-    <div className="space-y-4 rounded-2xl border border-stone-200 bg-white p-5 shadow-2xs">
+    <div className="space-y-4 rounded-2xl border border-border bg-white p-5 shadow-xs">
       {/* Sélecteur de quantité */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="block text-sm font-semibold text-zinc-900">
+          <span className="block text-sm font-semibold text-ink">
             Quantité souhaitée
           </span>
-          <span className="text-xs text-zinc-600">
+          <span className="text-xs text-ink-muted">
             {inCartQty > 0
               ? `${inCartQty} déjà dans votre panier`
               : 'Choisissez votre quantité'}
           </span>
         </div>
 
-        <div className="inline-flex items-center rounded-xl border border-stone-300 bg-[#FAF8F5]">
+        <div className="inline-flex items-center rounded-xl border border-border bg-surface">
           <button
             type="button"
             onClick={handleDecrement}
             disabled={clampedQuantity <= 1}
             aria-label="Diminuer la quantité"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl text-zinc-800 transition-colors hover:bg-stone-200/70 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-l-xl text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
 
           <span
             aria-live="polite"
-            className="min-w-[44px] text-center text-base font-bold text-zinc-900 tabular-nums"
+            className="min-w-[44px] text-center text-base font-bold text-ink tabular-nums"
           >
             {clampedQuantity}
           </span>
@@ -101,7 +125,7 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
             onClick={handleIncrement}
             disabled={clampedQuantity >= effectiveMax}
             aria-label="Augmenter la quantité"
-            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-zinc-800 transition-colors hover:bg-stone-200/70 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-r-xl text-ink transition-colors hover:bg-surface-muted disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -109,9 +133,9 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
       </div>
 
       {/* Sous-total dynamique */}
-      <div className="flex items-center justify-between border-t border-stone-100 pt-3 text-sm">
-        <span className="text-zinc-600">Sous-total articles</span>
-        <span className="text-lg font-extrabold text-[#01255F] tabular-nums">
+      <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
+        <span className="text-ink-muted">Sous-total articles</span>
+        <span className="text-lg font-extrabold text-brand-night tabular-nums">
           {formatXAF(product.unitPriceXaf * clampedQuantity)}
         </span>
       </div>
@@ -121,10 +145,10 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
         <button
           type="button"
           onClick={handleAddToCart}
-          className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#01255F] ${
+          className={`inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-night ${
             justAdded
-              ? 'bg-emerald-700 text-white'
-              : 'bg-[#01255F] text-white shadow-xs hover:bg-[#011b47]'
+              ? 'bg-success text-white'
+              : 'btn-primary'
           }`}
         >
           {justAdded ? (
@@ -143,7 +167,7 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
         <button
           type="button"
           onClick={handleOrderNow}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-[#D2932D] px-4 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#b87f22] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#01255F]"
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-brand-gold px-4 text-sm font-bold text-white shadow-gold-xs transition-colors hover:bg-brand-gold-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-night"
         >
           <span>Commander maintenant</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -151,7 +175,7 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
       </div>
 
       {(justAdded || inCartQty > 0) && (
-        <div className="flex items-center justify-between rounded-xl bg-emerald-50 px-3.5 py-2 text-xs font-medium text-emerald-900">
+        <div className="flex items-center justify-between rounded-xl bg-success-bg px-3.5 py-2 text-xs font-medium text-success border border-success-border">
           <span>
             {inCartQty > 0
               ? `${inCartQty} exemplaire${inCartQty > 1 ? 's' : ''} dans votre panier.`
@@ -159,7 +183,7 @@ export function AddToCartPanel({ product }: AddToCartPanelProps) {
           </span>
           <Link
             href="/panier"
-            className="font-bold text-[#01255F] underline underline-offset-2 hover:text-[#011b47]"
+            className="font-bold text-brand-night underline underline-offset-2 hover:text-brand-night-hover"
           >
             Voir le panier
           </Link>

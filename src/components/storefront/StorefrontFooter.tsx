@@ -15,13 +15,13 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
   );
 
   return (
-    <footer className="mt-16 border-t border-[#011b47] bg-[#01255F] text-stone-100">
+    <footer className="mt-16 border-t border-brand-night-hover bg-brand-night text-stone-100">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-4">
           {/* Identité */}
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 ring-1 ring-[#D2932D]/60">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 ring-1 ring-brand-gold/60">
                 <img
                   src="/brand/event-gift-emblem-transparent.png"
                   alt={settings.storeName}
@@ -35,7 +35,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
             <p className="text-sm leading-relaxed text-stone-200">
               {settings.tagline}
             </p>
-            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-[#f6d99c]">
+            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-gold-light">
               <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
               {settings.city} &amp; expéditions Cameroun
             </p>
@@ -43,7 +43,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
 
           {/* Navigation */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#f6d99c]">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-brand-gold-light">
               Boutique
             </h3>
             <ul className="space-y-1 text-sm">
@@ -84,7 +84,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
 
           {/* Fonctionnement commande */}
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#f6d99c]">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-brand-gold-light">
               Comment commander ?
             </h3>
             <ol className="space-y-2 text-sm text-stone-200">
@@ -96,7 +96,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
 
           {/* Contact WhatsApp */}
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-[#f6d99c]">
+            <h3 className="text-sm font-semibold uppercase tracking-wider text-brand-gold-light">
               Contact &amp; Règlement
             </h3>
             <p className="text-xs leading-relaxed text-stone-200">
@@ -107,7 +107,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-bold text-white transition-colors hover:bg-[#1ebe5d]"
+              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-whatsapp px-4 text-sm font-bold text-white transition-colors hover:bg-whatsapp-hover"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
               WhatsApp : {settings.whatsappPhone}

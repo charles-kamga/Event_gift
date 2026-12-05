@@ -190,7 +190,7 @@ export default async function ProductDetailPage({
           <div className="space-y-4">
             {/* Category & Gift Badge */}
             <div className="flex flex-wrap items-center gap-2">
-              {product.categoryName && (
+              {product.categoryName && product.categorySlug && (
                 <Link
                   href={`/catalogue?categorie=${encodeURIComponent(product.categorySlug)}`}
                   className="badge badge-neutral hover:bg-brand-night/10 hover:text-brand-night transition-colors"

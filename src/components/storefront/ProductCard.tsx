@@ -29,7 +29,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }, []);
 
   const handleAddToCart = () => {
-    addItem(product, 1);
+    addItem({ ...product, isWeddingGift: product.isWeddingGift }, 1);
     setJustAdded(true);
     if (timerRef.current) {
       clearTimeout(timerRef.current);

@@ -17,7 +17,7 @@ interface CartContextValue {
     product: Pick<
       ProductDTO,
       'id' | 'slug' | 'name' | 'unitPriceXaf' | 'imagePath'
-    > & { sizeTier?: ProductSizeTier; isFragile?: boolean },
+    > & { sizeTier?: ProductSizeTier; isFragile?: boolean; isWeddingGift?: boolean },
     quantity?: number
   ) => void;
   updateQuantity: (productId: string, quantity: number) => void;
@@ -57,6 +57,7 @@ function sanitizeItems(raw: unknown): CartItem[] {
         unitPriceXaf: item.unitPriceXaf,
         sizeTier: normalizeSizeTier(item.sizeTier),
         isFragile: Boolean(item.isFragile),
+        isWeddingGift: Boolean(item.isWeddingGift),
         imagePath: typeof item.imagePath === 'string' ? item.imagePath : null,
         quantity: Math.max(1, Math.floor(item.quantity)),
       });
@@ -96,13 +97,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       product: Pick<
         ProductDTO,
         'id' | 'slug' | 'name' | 'unitPriceXaf' | 'imagePath'
-      > & { sizeTier?: ProductSizeTier; isFragile?: boolean },
+      > & { sizeTier?: ProductSizeTier; isFragile?: boolean; isWeddingGift?: boolean },
       quantity = 1
     ) => {
       if (quantity <= 0) return;
       const safeQty = Math.min(MAX_QUANTITY_PER_ITEM, Math.max(1, Math.floor(quantity)));
       const sizeTier = normalizeSizeTier(product.sizeTier);
       const isFragile = Boolean(product.isFragile);
+      const isWeddingGift = Boolean(product.isWeddingGift);
 
       setItems((prev) => {
         const existing = prev.find((i) => i.productId === product.id);
@@ -119,6 +121,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   unitPriceXaf: product.unitPriceXaf,
                   sizeTier,
                   isFragile,
+                  isWeddingGift,
                   imagePath: product.imagePath,
                   quantity: nextQty,
                 }
@@ -134,6 +137,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             unitPriceXaf: product.unitPriceXaf,
             sizeTier,
             isFragile,
+            isWeddingGift,
             imagePath: product.imagePath,
             quantity: safeQty,
           },

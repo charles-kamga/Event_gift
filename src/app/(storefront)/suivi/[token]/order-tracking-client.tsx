@@ -18,6 +18,7 @@ import {
   Phone,
   ArrowRight,
   ChevronRight,
+  ShoppingBag,
 } from 'lucide-react';
 import { formatXAF } from '@/shared/domain/money-xaf';
 import {
@@ -139,7 +140,7 @@ export function OrderTrackingClient({
     (key) => key === order.status
   );
 
-  const allStatuses = Object.keys(ORDER_STATUS_META);
+  const allStatuses = Object.keys(ORDER_STATUS_META) as Array<keyof typeof ORDER_STATUS_META>;
 
   return (
     <div className="space-y-8 animate-fade-in">

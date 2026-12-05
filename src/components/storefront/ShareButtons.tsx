@@ -83,8 +83,8 @@ export function ShareButtons({
   );
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-stone-200 bg-[#FAF8F5] p-4">
-      <p className="text-xs font-semibold uppercase tracking-wider text-zinc-600">
+    <div className="space-y-2.5 rounded-2xl border border-border bg-surface p-4">
+      <p className="text-xs font-semibold uppercase tracking-wider text-ink-muted">
         Partager ou demander conseil
       </p>
 
@@ -92,15 +92,15 @@ export function ShareButtons({
         <button
           type="button"
           onClick={handleCopyLink}
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-3.5 text-sm font-semibold text-zinc-800 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#01255F]"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-border bg-white px-3.5 text-sm font-semibold text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-night"
         >
           {copied ? (
             <>
               <Check
-                className="h-4 w-4 text-emerald-700"
+                className="h-4 w-4 text-success"
                 aria-hidden="true"
               />
-              <span className="text-emerald-800">Lien copié !</span>
+              <span className="text-success">Lien copié !</span>
             </>
           ) : (
             <>
@@ -114,7 +114,7 @@ export function ShareButtons({
           href={shareWhatsAppUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-[#01255F]/20 bg-[#01255F]/5 px-3.5 text-sm font-semibold text-[#01255F] transition-colors hover:bg-[#01255F]/10"
+          className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-brand-night/20 bg-brand-night/5 px-3.5 text-sm font-semibold text-brand-night transition-colors hover:bg-brand-night/10"
         >
           <Share2 className="h-4 w-4" aria-hidden="true" />
           <span>Partager sur WhatsApp</span>
@@ -125,7 +125,7 @@ export function ShareButtons({
         href={askSellerWhatsAppUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#01255F]/25 bg-white px-4 text-sm font-semibold text-[#01255F] transition-colors hover:bg-[#01255F]/5"
+        className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-brand-night/25 bg-white px-4 text-sm font-semibold text-brand-night transition-colors hover:bg-brand-night/5"
       >
         <MessageCircle className="h-4 w-4" aria-hidden="true" />
         <span>Poser une question à l’équipe Event Gift sur WhatsApp</span>

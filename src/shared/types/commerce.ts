@@ -151,6 +151,7 @@ export interface CartItem {
   unitPriceXaf: number;
   sizeTier: ProductSizeTier;
   isFragile: boolean;
+  isWeddingGift: boolean;
   imagePath: string | null;
   quantity: number;
 }
