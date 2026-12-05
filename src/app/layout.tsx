@@ -1,8 +1,22 @@
 import type { Metadata, Viewport } from 'next';
+import { Cormorant_Garamond, Inter } from 'next/font/google';
 import { getCachedStoreSettings } from '@/modules/catalog/catalog.service';
 import { CartProvider } from '@/shared/cart/cart-context';
 import { getAppBaseUrl } from '@/shared/supabase/config';
 import './globals.css';
+
+const inter = Inter({
+  subsets: ['latin'],
+  variable: '--font-inter',
+  display: 'swap',
+});
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  variable: '--font-cormorant',
+  display: 'swap',
+});
 
 export const viewport: Viewport = {
   width: 'device-width',
@@ -48,8 +62,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" suppressHydrationWarning>
-      <body className="min-h-screen bg-[#FAF8F5] text-zinc-900 antialiased selection:bg-[#01255F] selection:text-white">
+    <html lang="fr" suppressHydrationWarning className={`${inter.variable} ${cormorant.variable}`}>
+      <body className="min-h-screen bg-surface text-ink antialiased">
         <CartProvider>{children}</CartProvider>
       </body>
     </html>

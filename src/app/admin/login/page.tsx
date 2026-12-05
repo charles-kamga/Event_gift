@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { AdminLoginForm } from '@/components/admin/AdminLoginForm';
 import { getAdminSession } from '@/modules/admin/admin-auth';
@@ -6,9 +7,13 @@ import { isSupabaseConfigured } from '@/shared/supabase/config';
 
 export const dynamic = 'force-dynamic';
 
+export const metadata: Metadata = {
+  title: 'Connexion administrateur',
+};
+
 export default async function AdminLoginPage() {
   const session = await getAdminSession();
-  if (session?.mode === 'supabase-owner') {
+  if (session) {
     redirect('/admin');
   }
 
@@ -18,7 +23,6 @@ export default async function AdminLoginPage() {
     <AdminLoginForm
       storeName={settings.storeName}
       supabaseConfigured={isSupabaseConfigured()}
-      isProduction={process.env.NODE_ENV === 'production'}
     />
   );
 }

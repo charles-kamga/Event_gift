@@ -1,288 +1,122 @@
-import React from 'react';
-import type { Metadata } from 'next';
 import Link from 'next/link';
-import {
-  MessageCircle,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Filter,
-  X,
-  ChevronDown,
-} from 'lucide-react';
+import { Search } from 'lucide-react';
 import { ProductCard } from '@/components/storefront/ProductCard';
 import {
   getCachedCategories,
   getCachedProducts,
-  getCachedStoreSettings,
 } from '@/modules/catalog/catalog.service';
-import { getAppBaseUrl } from '@/shared/supabase/config';
-import { buildWhatsAppShareUrl } from '@/shared/whatsapp/links';
-
-interface CatalogueSearchParams {
-  categorie?: string | string[];
-  evenement?: string | string[];
-  mariage?: string | string[];
-  q?: string | string[];
-}
 
 interface CataloguePageProps {
-  searchParams: Promise<CatalogueSearchParams>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function getFirstParam(value: string | string[] | undefined): string {
-  if (Array.isArray(value)) {
-    return (value[0] ?? '').trim();
-  }
-  return (value ?? '').trim();
-}
+export default async function CataloguePage({ searchParams }: CataloguePageProps) {
+  const params = await searchParams;
+  const categorie = typeof params.categorie === 'string' ? params.categorie : undefined;
+  const q = typeof params.q === 'string' ? params.q : undefined;
+  const evenement = params.evenement === '1';
 
-export async function generateMetadata({
-  searchParams,
-}: CataloguePageProps): Promise<Metadata> {
-  const resolvedParams = await searchParams;
-  const categorySlug = getFirstParam(resolvedParams.categorie);
-  const eventGiftOnly =
-    getFirstParam(resolvedParams.evenement) === '1' ||
-    getFirstParam(resolvedParams.mariage) === '1';
-  const query = getFirstParam(resolvedParams.q);
-
-  const [settings, categories] = await Promise.all([
-    getCachedStoreSettings(),
-    getCachedCategories(),
-  ]);
-
-  const activeCategory = categorySlug
-    ? categories.find((c) => c.slug === categorySlug)
-    : undefined;
-
-  let pageTitle = 'Catalogue Électroménager & Cadeaux';
-  if (eventGiftOnly) {
-    pageTitle = 'Idées Cadeaux & Événements';
-  } else if (activeCategory) {
-    pageTitle = activeCategory.name;
-  } else if (query) {
-    pageTitle = `Recherche « ${query} »`;
-  }
-
-  const description = `Découvrez nos articles en stock à ${settings.city} (FCFA) avec emballage cadeau et paiement Orange Money / MTN Mobile Money.`;
-
-  return {
-    title: pageTitle,
-    description,
-    openGraph: {
-      title: `${pageTitle} | ${settings.storeName}`,
-      description,
-      locale: 'fr_CM',
-      type: 'website',
-      url: `${getAppBaseUrl()}/catalogue`,
-      siteName: settings.storeName,
-    },
-  };
-}
-
-export default async function CataloguePage({
-  searchParams,
-}: CataloguePageProps) {
-  const resolvedParams = await searchParams;
-  const categorySlug = getFirstParam(resolvedParams.categorie);
-  const eventGiftOnly =
-    getFirstParam(resolvedParams.evenement) === '1' ||
-    getFirstParam(resolvedParams.mariage) === '1';
-  const searchQuery = getFirstParam(resolvedParams.q);
-
-  const [settings, categories, products] = await Promise.all([
-    getCachedStoreSettings(),
+  const [categories, products] = await Promise.all([
     getCachedCategories(),
     getCachedProducts({
-      categorySlug: categorySlug || undefined,
-      eventGiftOnly: eventGiftOnly || undefined,
-      search: searchQuery || undefined,
+      categorySlug: categorie,
+      search: q,
+      eventGiftOnly: evenement,
     }),
   ]);
 
-  const activeCategory = categorySlug
-    ? categories.find((c) => c.slug === categorySlug)
-    : undefined;
-
-  const hasActiveFilters = Boolean(categorySlug || eventGiftOnly || searchQuery);
-
-  const headingTitle = eventGiftOnly
-    ? 'Idées Cadeaux & Événements'
-    : activeCategory
-      ? activeCategory.name
-      : 'Tout notre catalogue';
-
-  const headingSubtitle = eventGiftOnly
-    ? 'Coffrets et appareils sélectionnés pour offrir avec élégance : mariages, anniversaires, naissances, crémaillères et fêtes.'
-    : activeCategory
-      ? activeCategory.description
-      : `Électroménager, électronique et cadeaux sur mesure en stock à ${settings.city}. Prix transparents en FCFA.`;
-
-  const whatsappHelpUrl = buildWhatsAppShareUrl(
-    `Bonjour ! 🎁 Je cherche un article${searchQuery ? ` (« ${searchQuery} »)` : ''} à ${settings.city}. Pouvez-vous m'aider ?`,
-    settings.whatsappPhone
-  );
+  const activeCategory = categories.find((category) => category.slug === categorie);
 
   return (
-    <main className="container-page space-y-10 pb-16 pt-8 sm:pt-12">
-      {/* Page Header */}
-      <section className="space-y-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand-gold">
-              {settings.storeName}
-            </p>
-            <h1 className="text-display-md font-extrabold tracking-tight text-ink">
-              {headingTitle}
-            </h1>
-            <p className="text-body-lg leading-relaxed text-ink-muted">
-              {headingSubtitle}
-            </p>
-          </div>
+    <div className="container-page py-12 sm:py-16">
+      <div className="max-w-2xl">
+        <p className="eyebrow">{evenement ? 'Idées cadeaux' : 'Catalogue'}</p>
+        <h1 className="mt-2 font-serif text-4xl font-semibold tracking-tight text-night sm:text-5xl">
+          {activeCategory ? activeCategory.name : evenement ? 'Cadeaux d’événements' : 'Toutes nos pièces'}
+        </h1>
+        <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">
+          {activeCategory
+            ? activeCategory.description
+            : 'Électroménager, high-tech et cadeaux d’événements sélectionnés pour leur qualité et leur élégance.'}
+        </p>
+      </div>
 
-          <span className="badge badge-primary shrink-0">
-            {products.length} article{products.length > 1 ? 's' : ''} trouvé
-            {products.length > 1 ? 's' : ''}
-          </span>
-        </div>
-
-        {/* Search & Filter Bar */}
-        <form
-          action="/catalogue"
-          method="get"
-          role="search"
-          className="flex flex-col gap-4 sm:flex-row"
-        >
-          {categorySlug && (
-            <input type="hidden" name="categorie" value={categorySlug} />
-          )}
-          {eventGiftOnly && <input type="hidden" name="evenement" value="1" />}
-
-          <div className="relative flex-1 search-input-wrapper">
-            <Search className="search-icon" aria-hidden="true" />
-            <input
-              type="search"
-              name="q"
-              defaultValue={searchQuery}
-              placeholder="Rechercher un téléviseur, air fryer, blender, smartphone..."
-              aria-label="Rechercher un produit dans le catalogue"
-              className="search-input"
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary shrink-0 gap-2"
-          >
-            <Search className="h-4 w-4" aria-hidden="true" />
-            <span>Rechercher</span>
-          </button>
-
-          {hasActiveFilters && (
-            <Link
-              href="/catalogue"
-              className="btn btn-secondary shrink-0 gap-2"
-            >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Réinitialiser</span>
-            </Link>
-          )}
+      <div className="mt-10 flex flex-col gap-4 border-b border-line pb-6 md:flex-row md:items-center md:justify-between">
+        <form action="/catalogue" method="get" className="relative w-full md:max-w-sm">
+          {categorie && <input type="hidden" name="categorie" value={categorie} />}
+          {evenement && <input type="hidden" name="evenement" value="1" />}
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden="true" />
+          <input
+            type="search"
+            name="q"
+            defaultValue={q}
+            placeholder="Rechercher un article…"
+            className="field pl-11"
+            aria-label="Rechercher un produit"
+          />
         </form>
 
-        {/* Category Filter Tabs */}
-        <nav
-          aria-label="Filtrer par catégorie"
-          className="flex flex-wrap gap-2 overflow-x-auto pb-2 -mx-4 px-4 sm:mx-0 sm:px-0"
-        >
+        <div className="flex flex-wrap gap-2">
           <Link
-            href={
-              searchQuery
-                ? `/catalogue?q=${encodeURIComponent(searchQuery)}`
-                : '/catalogue'
-            }
-            className={`shrink-0 btn ${
-              !categorySlug && !eventGiftOnly
-                ? 'btn-primary'
-                : 'btn-secondary'
+            href="/catalogue"
+            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              !categorie && !evenement
+                ? 'bg-night text-white'
+                : 'border border-line text-muted hover:border-night hover:text-night'
             }`}
           >
-            Tous les produits
+            Tout
           </Link>
-
-          <Link
-            href={
-              searchQuery
-                ? `/catalogue?evenement=1&q=${encodeURIComponent(searchQuery)}`
-                : '/catalogue?evenement=1'
-            }
-            className={`shrink-0 btn gap-1.5 ${
-              eventGiftOnly ? 'btn-gold' : 'btn-secondary border-brand-gold/40 bg-brand-gold-light text-brand-gold-hover hover:bg-brand-gold-lighter'
-            }`}
-          >
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
-            <span>Idées Cadeaux</span>
-          </Link>
-
-          {categories.map((category) => {
-            const isSelected = categorySlug === category.slug && !eventGiftOnly;
-            const href = searchQuery
-              ? `/catalogue?categorie=${encodeURIComponent(category.slug)}&q=${encodeURIComponent(searchQuery)}`
-              : `/catalogue?categorie=${encodeURIComponent(category.slug)}`;
-
-            return (
-              <Link
-                key={category.id}
-                href={href}
-                className={`shrink-0 btn ${
-                  isSelected ? 'btn-primary' : 'btn-secondary'
-                }`}
-              >
-                {category.name}
-              </Link>
-            );
-          })}
-        </nav>
-      </section>
-
-      {/* Products Grid */}
-      {products.length > 0 ? (
-        <section aria-label="Liste des produits">
-          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {products.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
-          </div>
-        </section>
-      ) : (
-        <section className="empty-state">
-          <Search className="empty-state-icon" />
-          <h3 className="empty-state-title">Aucun article ne correspond à votre recherche</h3>
-          <p className="empty-state-description">
-            Essayez un autre mot-clé, parcourez tout le catalogue ou demandez
-            directement à l'équipe Event Gift sur WhatsApp si le modèle souhaité est
-            disponible.
-          </p>
-          <div className="flex flex-col items-center justify-center gap-3 sm:flex-row mt-4">
+          {categories.map((category) => (
             <Link
-              href="/catalogue"
-              className="btn btn-primary gap-2"
+              key={category.id}
+              href={`/catalogue?categorie=${encodeURIComponent(category.slug)}`}
+              className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                categorie === category.slug
+                  ? 'bg-night text-white'
+                  : 'border border-line text-muted hover:border-night hover:text-night'
+              }`}
             >
-              <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              <span>Voir tout le catalogue</span>
+              {category.name}
             </Link>
-            <a
-              href={whatsappHelpUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-secondary gap-2"
-            >
-              <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              <span>Demander sur WhatsApp</span>
-            </a>
+          ))}
+          <Link
+            href="/catalogue?evenement=1"
+            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+              evenement
+                ? 'bg-gold text-night'
+                : 'border border-gold/40 text-gold hover:bg-gold-pale'
+            }`}
+          >
+            Idées cadeaux
+          </Link>
+        </div>
+      </div>
+
+      <div className="mt-8">
+        {products.length === 0 ? (
+          <div className="card p-12 text-center">
+            <h2 className="font-serif text-2xl font-semibold text-ink">Aucun article trouvé</h2>
+            <p className="mt-2 text-sm text-muted">
+              Essayez une autre recherche ou explorez l&apos;ensemble du catalogue.
+            </p>
+            <Link href="/catalogue" className="btn btn-primary btn-md mt-6">
+              Voir tout le catalogue
+            </Link>
           </div>
-        </section>
-      )}
-    </main>
+        ) : (
+          <>
+            <p className="mb-6 text-sm text-muted">
+              {products.length} article{products.length > 1 ? 's' : ''}
+            </p>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
   );
 }

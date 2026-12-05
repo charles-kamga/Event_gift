@@ -2,13 +2,20 @@ import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+// En développement, autoriser l'instance Supabase locale (HTTP) dans la CSP.
+const localSupabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+const devSupabaseOrigin =
+  isDev && localSupabaseUrl && localSupabaseUrl.startsWith('http://')
+    ? ` ${new URL(localSupabaseUrl).origin}`
+    : '';
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.supabase.co",
+  `img-src 'self' data: blob: https://*.supabase.co${devSupabaseOrigin}`,
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co",
+  `connect-src 'self' https://*.supabase.co${devSupabaseOrigin}`,
   "frame-ancestors 'none'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -1,153 +1,69 @@
-'use client';
-
-import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ShoppingBag, Sparkles, Gift } from 'lucide-react';
-import { ProductVisual } from '@/components/storefront/ProductVisual';
-import { useCart } from '@/shared/cart/cart-context';
+import { Gift, Package, ShieldAlert } from 'lucide-react';
 import { formatXAF } from '@/shared/domain/money-xaf';
+import { PRODUCT_SIZE_TIER_LABELS } from '@/shared/domain/packaging-matrix';
 import type { ProductDTO } from '@/shared/types/commerce';
+import { AddToCartButton } from './AddToCartButton';
 
-// Animation pulse for add confirmation - respects prefers-reduced-motion
-const pulseClass = 'transition-transform duration-200 ease-in-out';
-
-export interface ProductCardProps {
+interface ProductCardProps {
   product: ProductDTO;
+  priority?: boolean;
 }
 
 export function ProductCard({ product }: ProductCardProps) {
-  const { addItem } = useCart();
-  const [justAdded, setJustAdded] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-      }
-    };
-  }, []);
-
-  const handleAddToCart = () => {
-    addItem({ ...product }, 1);
-    setJustAdded(true);
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-    }
-    timerRef.current = setTimeout(() => {
-      setJustAdded(false);
-    }, 1800);
-  };
-
   return (
-    <article className="group card card-hover overflow-hidden">
-      <Link
-        href={`/produit/${product.slug}`}
-        className="relative block overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-night"
-        aria-label={`Voir ${product.name}`}
-      >
-        <ProductVisual
-          name={product.name}
-          imagePath={product.imagePath}
-          categorySlug={product.categorySlug}
-          categoryName={product.categoryName}
-          isWeddingGift={product.isWeddingGift}
-          aspect="card"
-        />
-
-        {/* Badges Overlay */}
-        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1.5">
-          {product.isWeddingGift && (
-            <span className="gift-badge">
-              <Sparkles className="h-3 w-3" aria-hidden="true" />
-              Idée Cadeau
-            </span>
-          )}
-          {product.isFeatured && (
-            <span className="featured-badge">
-              <Gift className="h-3 w-3" aria-hidden="true" />
-              Vedette
-            </span>
-          )}
-        </div>
-
-        {/* Quick Add Button on Hover */}
-        <button
-          type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleAddToCart();
-          }}
-          className="absolute bottom-3 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-300 ease-out translate-y-2 group-hover:translate-y-0 btn btn-primary btn-sm shadow-lg whitespace-nowrap"
-          aria-label={`Ajouter ${product.name} au panier`}
-        >
-          <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-          <span>Ajouter au panier</span>
-        </button>
-      </Link>
-
-      <div className="flex flex-1 flex-col p-5">
-        <Link
-          href={`/produit/${product.slug}`}
-          className="text-base font-semibold leading-snug text-ink transition-colors hover:text-brand-night"
-        >
-          <span className="line-clamp-2">{product.name}</span>
-        </Link>
-
-        {/* Category & Size Tier */}
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {product.categoryName && (
-            <span className="badge badge-neutral text-micro">
-              {product.categoryName}
-            </span>
-          )}
-          <span className={`badge ${
-            product.sizeTier === 'SMALL' ? 'tier-small' :
-            product.sizeTier === 'MEDIUM' ? 'tier-medium' : 'tier-large'
-          } text-micro`}>
-            {product.sizeTier}
-          </span>
-        </div> 
-
-        {/* Fragile Indicator */}
-        {product.isFragile && (
-          <div className="mt-2">
-            <span className="fragile-badge">
-              Article fragile — Livraison Yaoundé uniquement
-            </span>
+    <article className="group card flex h-full flex-col overflow-hidden transition-all duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-card)]">
+      <Link href={`/produit/${product.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-surface">
+        {product.imagePath ? (
+          <img
+            src={product.imagePath}
+            alt={product.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center text-night/20">
+            <Package className="h-12 w-12" aria-hidden="true" />
           </div>
         )}
 
-        {/* Price */}
-        <p className="mt-3 text-2xl font-extrabold tracking-tight text-brand-night tabular-nums">
-          {formatXAF(product.unitPriceXaf)}
+        <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+          {product.isWeddingGift && (
+            <span className="badge badge-gold">
+              <Gift className="mr-1 h-3 w-3" aria-hidden="true" />
+              Cadeau
+            </span>
+          )}
+          {product.isFragile && (
+            <span className="badge bg-rose-50 text-rose-700">
+              <ShieldAlert className="mr-1 h-3 w-3" aria-hidden="true" />
+              Fragile
+            </span>
+          )}
+        </div>
+      </Link>
+
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted">
+          {product.categoryName ?? 'Sélection'}
+        </p>
+        <h3 className="mt-1 line-clamp-2 font-serif text-xl font-semibold leading-snug text-ink">
+          <Link href={`/produit/${product.slug}`} className="transition-colors hover:text-night">
+            {product.name}
+          </Link>
+        </h3>
+        <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
+          {product.description}
         </p>
 
-        {/* Add to Cart Button */}
-        <div className="mt-auto pt-4">
-          <button
-            type="button"
-            onClick={handleAddToCart}
-            className={`btn w-full ${
-              justAdded
-                ? `${pulseClass} bg-success text-white shadow-sm`
-                : 'btn-primary'
-            }`}
-            aria-label={justAdded ? 'Ajouté au panier' : `Ajouter ${product.name} au panier`}
-          >
-            {justAdded ? (
-              <>
-                <Check className="h-4 w-4" aria-hidden="true" />
-                <span>Ajouté au panier</span>
-              </>
-            ) : (
-              <>
-                <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-                <span>Ajouter au panier</span>
-              </>
-            )}
-          </button>
+        <div className="mt-auto flex items-end justify-between gap-3 pt-5">
+          <div>
+            <p className="text-lg font-bold text-night">{formatXAF(product.unitPriceXaf)}</p>
+            <p className="text-[11px] text-muted">
+              {PRODUCT_SIZE_TIER_LABELS[product.sizeTier]}
+            </p>
+          </div>
+          <AddToCartButton product={product} />
         </div>
       </div>
     </article>

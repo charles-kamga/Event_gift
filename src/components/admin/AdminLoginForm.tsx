@@ -3,13 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Loader2,
-  Lock,
-} from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Loader2, Lock } from 'lucide-react';
 import {
   createSupabaseBrowserClient,
   isBrowserSupabaseConfigured,
@@ -18,14 +12,9 @@ import {
 interface AdminLoginFormProps {
   storeName: string;
   supabaseConfigured: boolean;
-  isProduction: boolean;
 }
 
-export function AdminLoginForm({
-  storeName,
-  supabaseConfigured,
-  isProduction,
-}: AdminLoginFormProps) {
+export function AdminLoginForm({ storeName, supabaseConfigured }: AdminLoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -59,9 +48,7 @@ export function AdminLoginForm({
       const appMeta = data.user.app_metadata as Record<string, unknown> | undefined;
       if (appMeta?.role !== 'owner') {
         await supabase.auth.signOut();
-        setError(
-          'Accès refusé : ce compte ne dispose pas des privilèges administrateur.'
-        );
+        setError('Accès refusé : ce compte ne dispose pas des privilèges administrateur.');
         return;
       }
 
@@ -75,31 +62,31 @@ export function AdminLoginForm({
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#FAF8F5] px-4 py-12">
-      <div className="w-full max-w-md space-y-6">
+    <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
+      <div className="w-full max-w-md">
         <div className="text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#D2932D]/40 bg-white p-2 shadow-md">
+          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-gold/40 bg-white p-2 shadow-[var(--shadow-card)]">
             <img
               src="/brand/event-gift-emblem-transparent.png"
               alt={storeName}
               className="h-full w-full object-contain"
             />
-          </div>
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-zinc-900">
+          </span>
+          <h1 className="mt-5 font-serif text-3xl font-semibold tracking-tight text-night">
             Espace Administration
           </h1>
-          <p className="mt-1 text-sm font-medium text-[#01255F]">{storeName}</p>
+          <p className="mt-1.5 text-sm font-medium text-muted">{storeName}</p>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm">
-          <div className="border-b border-zinc-100 bg-[#01255F] px-6 py-3.5 text-center">
-            <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-white">
-              <Lock className="h-3.5 w-3.5 text-[#D2932D]" aria-hidden="true" />
-              Accès restreint — Compte administrateur unique
+        <div className="card mt-8 overflow-hidden">
+          <div className="flex items-center justify-center gap-2 border-b border-line bg-night px-6 py-3 text-white">
+            <Lock className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
+            <p className="text-xs font-semibold uppercase tracking-wider">
+              Accès restreint · Compte unique
             </p>
           </div>
 
-          <div className="p-6">
+          <div className="p-6 sm:p-7">
             {canUseSupabaseAuth ? (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {error && (
@@ -112,12 +99,9 @@ export function AdminLoginForm({
                   </div>
                 )}
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="admin-email"
-                    className="block text-sm font-medium text-zinc-800"
-                  >
-                    Adresse e-mail administrateur
+                <div>
+                  <label htmlFor="admin-email" className="label">
+                    Adresse e-mail
                   </label>
                   <input
                     id="admin-email"
@@ -125,17 +109,14 @@ export function AdminLoginForm({
                     autoComplete="email"
                     required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@exemple.cm"
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#01255F] focus:outline-none focus:ring-2 focus:ring-[#01255F]/20"
+                    onChange={(event) => setEmail(event.target.value)}
+                    placeholder="admin@event-gift.cm"
+                    className="field"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="admin-password"
-                    className="block text-sm font-medium text-zinc-800"
-                  >
+                <div>
+                  <label htmlFor="admin-password" className="label">
                     Mot de passe
                   </label>
                   <input
@@ -144,86 +125,52 @@ export function AdminLoginForm({
                     autoComplete="current-password"
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-xl border border-zinc-300 px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#01255F] focus:outline-none focus:ring-2 focus:ring-[#01255F]/20"
+                    onChange={(event) => setPassword(event.target.value)}
+                    placeholder="••••••••"
+                    className="field"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#01255F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#011b47] disabled:opacity-60"
+                  className="btn btn-primary btn-md w-full"
                 >
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Vérification sécurisée…
+                      Connexion…
                     </>
                   ) : (
-                    <>
-                      Se connecter au back-office
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                    </>
+                    'Se connecter'
                   )}
                 </button>
-
-                <p className="pt-2 text-center text-[11px] text-zinc-500">
-                  Les inscriptions publiques sont désactivées. Seul le compte doté du rôle
-                  serveur <code className="font-mono">owner</code> est autorisé.
-                </p>
               </form>
-            ) : isProduction ? (
-              <div className="space-y-3 text-center">
-                <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-rose-50 text-rose-700">
-                  <AlertTriangle className="h-5 w-5" aria-hidden="true" />
-                </div>
-                <h2 className="text-sm font-bold text-zinc-900">
-                  Authentification Supabase non configurée
-                </h2>
-                <p className="text-xs text-zinc-600">
-                  Par sécurité, le back-office est verrouillé en production tant que{' '}
-                  <code className="font-mono">NEXT_PUBLIC_SUPABASE_URL</code> et{' '}
-                  <code className="font-mono">NEXT_PUBLIC_SUPABASE_ANON_KEY</code> ne sont pas
-                  configurées avec un compte <code className="font-mono">owner</code>.
-                </p>
-              </div>
             ) : (
-              <div className="space-y-4">
-                <div className="rounded-xl border border-[#D2932D]/50 bg-[#fdf8ec] p-4 text-xs text-zinc-800">
-                  <p className="font-bold text-[#8a5e14]">
-                    Mode Aperçu Développement Local actif
-                  </p>
-                  <p className="mt-1 leading-relaxed text-zinc-700">
-                    Les clés Supabase ne sont pas encore renseignées dans{' '}
-                    <code className="font-mono">.env.local</code>. Hors production, vous pouvez
-                    accéder à l’interface d’administration sur le dépôt local pré-rempli. En
-                    production, l’authentification Supabase Auth (
-                    <code className="font-mono">app_metadata.role = &apos;owner&apos;</code>)
-                    est strictement obligatoire.
-                  </p>
+              <div className="space-y-4 text-center">
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-xs font-medium text-amber-800">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    Supabase Auth n&apos;est pas configuré sur cet environnement. En
+                    développement local sans Supabase, l&apos;accès reste désactivé ici.
+                  </span>
                 </div>
-
-                <Link
-                  href="/admin"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#01255F] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#011b47]"
-                >
-                  Ouvrir le back-office (aperçu dev local)
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
+                <p className="text-xs leading-relaxed text-muted">
+                  Renseignez les clés <code>NEXT_PUBLIC_SUPABASE_URL</code> et{' '}
+                  <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code> pour activer la connexion.
+                </p>
               </div>
             )}
           </div>
         </div>
 
-        <div className="text-center">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-600 transition hover:text-[#01255F]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Retourner sur la boutique publique
-          </Link>
-        </div>
+        <Link
+          href="/"
+          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-night"
+        >
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          Retour à la boutique
+        </Link>
       </div>
     </div>
   );

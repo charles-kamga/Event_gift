@@ -1,5 +1,5 @@
-import { StorefrontFooter } from '@/components/storefront/StorefrontFooter';
-import { StorefrontHeader } from '@/components/storefront/StorefrontHeader';
+import { SiteFooter } from '@/components/storefront/SiteFooter';
+import { SiteHeader } from '@/components/storefront/SiteHeader';
 import { getCachedStoreSettings } from '@/modules/catalog/catalog.service';
 
 export default async function StorefrontLayout({
@@ -11,15 +11,13 @@ export default async function StorefrontLayout({
 
   return (
     <div className="flex min-h-screen flex-col">
-      <StorefrontHeader
+      <SiteHeader
         storeName={settings.storeName}
         whatsappPhone={settings.whatsappPhone}
         logoPath={settings.logoPath}
       />
-      <main id="main-content" className="flex-1">
-        {children}
-      </main>
-      <StorefrontFooter settings={settings} />
+      <main className="flex-1">{children}</main>
+      <SiteFooter settings={settings} />
     </div>
   );
 }

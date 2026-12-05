@@ -1,29 +1,23 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Edit3,
-  Eye,
-  EyeOff,
-  Gift,
+  Check,
+  ImagePlus,
   Loader2,
   Package,
+  Pencil,
   Plus,
   Search,
-  Star,
   Trash2,
   X,
-  ChevronDown,
 } from 'lucide-react';
 import {
   createProductAction,
   deleteProductAction,
   updateProductAction,
 } from '@/modules/admin/admin.actions';
-import { slugifyProductName } from '@/modules/admin/admin-schemas';
 import { formatXAF } from '@/shared/domain/money-xaf';
 import {
   PRODUCT_SIZE_TIERS,
@@ -31,962 +25,468 @@ import {
   type ProductSizeTier,
 } from '@/shared/domain/packaging-matrix';
 import type { CategoryDTO, ProductDTO } from '@/shared/types/commerce';
-import { CategoriesManagerPanel } from './CategoriesManagerPanel';
-import { ImageWebpUploader } from './ImageWebpUploader';
+import { WebpUploader } from './WebpUploader';
 
 interface ProductsManagerProps {
-  initialProducts: ProductDTO[];
+  products: ProductDTO[];
   categories: CategoryDTO[];
 }
 
-interface ProductFormState {
-  categoryId: string;
-  name: string;
-  slug: string;
-  description: string;
-  unitPriceXaf: string;
-  sizeTier: ProductSizeTier;
-  isFragile: boolean;
-  imagePath: string | null;
-  isWeddingGift: boolean;
-  isFeatured: boolean;
-  isActive: boolean;
+interface Feedback {
+  type: 'success' | 'error';
+  message: string;
 }
 
-function makeEmptyFormState(categories: CategoryDTO[]): ProductFormState {
-  return {
-    categoryId: categories[0]?.id ?? '',
-    name: '',
-    slug: '',
-    description: '',
-    unitPriceXaf: '25000',
-    sizeTier: 'MEDIUM',
-    isFragile: false,
-    imagePath: null,
-    isWeddingGift: true,
-    isFeatured: false,
-    isActive: true,
-  };
-}
-
-function formStateFromProduct(product: ProductDTO): ProductFormState {
-  return {
-    categoryId: product.categoryId,
-    name: product.name,
-    slug: product.slug,
-    description: product.description,
-    unitPriceXaf: String(product.unitPriceXaf),
-    sizeTier: product.sizeTier,
-    isFragile: product.isFragile,
-    imagePath: product.imagePath,
-    isWeddingGift: product.isWeddingGift,
-    isFeatured: product.isFeatured,
-    isActive: product.isActive,
-  };
-}
-
-function parseNonNegativeInt(raw: string): number | null {
-  const cleaned = raw.replace(/\s+/g, '');
-  if (!/^\d+$/.test(cleaned)) return null;
-  const parsed = Number.parseInt(cleaned, 10);
-  if (!Number.isSafeInteger(parsed) || parsed < 0) return null;
-  return parsed;
-}
-
-export function ProductsManager({
-  initialProducts,
-  categories: initialCategories,
-}: ProductsManagerProps) {
+export function ProductsManager({ products, categories }: ProductsManagerProps) {
   const router = useRouter();
-  const [products, setProducts] = useState<ProductDTO[]>(initialProducts);
-  const [categories, setCategories] = useState<CategoryDTO[]>(initialCategories);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<string>('all');
-  const [showCreateForm, setShowCreateForm] = useState(false);
-  const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [createForm, setCreateForm] = useState<ProductFormState>(() =>
-    makeEmptyFormState(initialCategories)
-  );
-  const [editForm, setEditForm] = useState<ProductFormState | null>(null);
-  const [busyProductId, setBusyProductId] = useState<string | null>(null);
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(
-    null
-  );
-  const [isPending, startTransition] = useTransition();
+  const [editing, setEditing] = useState<ProductDTO | 'new' | null>(null);
+  const [search, setSearch] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
-  const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+  const filtered = useMemo(() => {
+    const term = search.trim().toLowerCase();
     return products.filter((product) => {
-      if (categoryFilter !== 'all' && product.categoryId !== categoryFilter) {
-        return false;
-      }
-      if (!q) return true;
-      return (
-        product.name.toLowerCase().includes(q) ||
-        product.slug.toLowerCase().includes(q) ||
-        product.description.toLowerCase().includes(q) ||
-        (product.categoryName?.toLowerCase().includes(q) ?? false)
-      );
+      const matchesCategory =
+        categoryFilter === 'all' || product.categoryId === categoryFilter;
+      const matchesTerm =
+        !term ||
+        product.name.toLowerCase().includes(term) ||
+        product.description.toLowerCase().includes(term);
+      return matchesCategory && matchesTerm;
     });
-  }, [products, categoryFilter, searchQuery]);
+  }, [products, search, categoryFilter]);
 
-  function openEditModal(product: ProductDTO) {
+  async function toggleActive(product: ProductDTO) {
+    setPendingId(product.id);
     setFeedback(null);
-    setShowCreateForm(false);
-    setEditingProductId(product.id);
-    setEditForm(formStateFromProduct(product));
-  }
-
-  function closeEditModal() {
-    setEditingProductId(null);
-    setEditForm(null);
-  }
-
-  function handleToggleActive(product: ProductDTO) {
-    setFeedback(null);
-    setBusyProductId(product.id);
-    startTransition(async () => {
-      try {
-        const result = await updateProductAction({
-          id: product.id,
-          isActive: !product.isActive,
-        });
-        if (!result.ok) {
-          setFeedback({ type: 'error', text: result.error });
-          return;
-        }
-        setProducts((prev) =>
-          prev.map((item) => (item.id === result.data.id ? result.data : item))
-        );
-        setFeedback({
-          type: 'success',
-          text: result.data.isActive
-            ? `Produit « ${result.data.name} » réactivé en vitrine.`
-            : `Produit « ${result.data.name} » masqué de la vitrine.`,
-        });
-        router.refresh();
-      } finally {
-        setBusyProductId(null);
-      }
+    const result = await updateProductAction({
+      id: product.id,
+      isActive: !product.isActive,
     });
-  }
-
-  function handleDeleteProduct(product: ProductDTO) {
-    const confirmed = window.confirm(
-      `Supprimer « ${product.name} » ? S'il est déjà référencé par des commandes passées, il sera automatiquement désactivé sans perte d'historique.`
-    );
-    if (!confirmed) return;
-
-    setFeedback(null);
-    setBusyProductId(product.id);
-    startTransition(async () => {
-      try {
-        const result = await deleteProductAction({ id: product.id });
-        if (!result.ok) {
-          setFeedback({ type: 'error', text: result.error });
-          return;
-        }
-        if (result.data.softDeactivated) {
-          setProducts((prev) =>
-            prev.map((item) =>
-              item.id === product.id ? { ...item, isActive: false } : item
-            )
-          );
-        } else {
-          setProducts((prev) => prev.filter((item) => item.id !== product.id));
-        }
-        if (editingProductId === product.id) {
-          closeEditModal();
-        }
-        setFeedback({ type: 'success', text: result.message });
-        router.refresh();
-      } finally {
-        setBusyProductId(null);
-      }
-    });
-  }
-
-  function handleCreateSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setFeedback(null);
-
-    const parsedPrice = parseNonNegativeInt(createForm.unitPriceXaf);
-    if (parsedPrice === null) {
-      setFeedback({
-        type: 'error',
-        text: 'Le prix FCFA doit être un entier positif ou nul.',
-      });
-      return;
-    }
-
-    startTransition(async () => {
-      const result = await createProductAction({
-        categoryId: createForm.categoryId,
-        name: createForm.name,
-        slug: createForm.slug || undefined,
-        description: createForm.description,
-        unitPriceXaf: parsedPrice,
-        sizeTier: createForm.sizeTier,
-        isFragile: createForm.isFragile,
-        imagePath: createForm.imagePath,
-        isWeddingGift: createForm.isWeddingGift,
-        isFeatured: createForm.isFeatured,
-        isActive: createForm.isActive,
-      });
-
-      if (!result.ok) {
-        setFeedback({ type: 'error', text: result.error });
-        return;
-      }
-
-      setProducts((prev) => [result.data, ...prev]);
-      setCreateForm(makeEmptyFormState(categories));
-      setShowCreateForm(false);
-      setFeedback({ type: 'success', text: result.message });
+    if (result.ok) {
+      setFeedback({ type: 'success', message: result.message });
       router.refresh();
-    });
+    } else {
+      setFeedback({ type: 'error', message: result.error });
+    }
+    setPendingId(null);
   }
 
-  function handleEditSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!editingProductId || !editForm) return;
-    setFeedback(null);
-
-    const parsedPrice = parseNonNegativeInt(editForm.unitPriceXaf);
-    if (parsedPrice === null) {
-      setFeedback({
-        type: 'error',
-        text: 'Le prix FCFA doit être un entier positif ou nul.',
-      });
+  async function remove(product: ProductDTO) {
+    if (
+      !window.confirm(
+        `Supprimer « ${product.name} » du catalogue ? Cette action est définitive si le produit n'a jamais été commandé.`
+      )
+    ) {
       return;
     }
-
-    setBusyProductId(editingProductId);
-    startTransition(async () => {
-      try {
-        const result = await updateProductAction({
-          id: editingProductId,
-          categoryId: editForm.categoryId,
-          name: editForm.name,
-          slug: editForm.slug || slugifyProductName(editForm.name),
-          description: editForm.description,
-          unitPriceXaf: parsedPrice,
-          sizeTier: editForm.sizeTier,
-          isFragile: editForm.isFragile,
-          imagePath: editForm.imagePath,
-          isWeddingGift: editForm.isWeddingGift,
-          isFeatured: editForm.isFeatured,
-          isActive: editForm.isActive,
-        });
-
-        if (!result.ok) {
-          setFeedback({ type: 'error', text: result.error });
-          return;
-        }
-
-        setProducts((prev) =>
-          prev.map((item) => (item.id === result.data.id ? result.data : item))
-        );
-        closeEditModal();
-        setFeedback({ type: 'success', text: result.message });
-        router.refresh();
-      } finally {
-        setBusyProductId(null);
-      }
-    });
+    setPendingId(product.id);
+    setFeedback(null);
+    const result = await deleteProductAction({ id: product.id });
+    if (result.ok) {
+      setFeedback({ type: 'success', message: result.message });
+      router.refresh();
+    } else {
+      setFeedback({ type: 'error', message: result.error });
+    }
+    setPendingId(null);
   }
-
-  const createPricePreview = parseNonNegativeInt(createForm.unitPriceXaf);
 
   return (
-    <section id="produits" className="space-y-6 animate-fade-in">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h2 className="text-xl font-bold tracking-tight text-ink">
-            Gestion du Catalogue &amp; Gabarits
-          </h2>
-          <p className="text-sm text-ink-muted">
-            Gabarit emballage (<code className="px-1.5 py-0.5 text-xs bg-surface rounded font-mono">SMALL / MEDIUM / LARGE</code>) et flag « Fragile » pour
-            restreindre la livraison à Yaoundé.
-          </p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-1 flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1 sm:max-w-xs">
+            <Search
+              className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Rechercher un produit…"
+              className="field pl-10"
+              aria-label="Rechercher un produit"
+            />
+          </div>
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className="field sm:max-w-[220px]"
+            aria-label="Filtrer par catégorie"
+          >
+            <option value="all">Toutes les catégories</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <button
           type="button"
-          onClick={() => {
-            setFeedback(null);
-            closeEditModal();
-            setShowCreateForm((prev) => !prev);
-          }}
-          className="btn btn-primary gap-2 shrink-0"
+          onClick={() => setEditing('new')}
+          className="btn btn-primary btn-md"
         >
-          {showCreateForm ? (
-            <>
-              <X className="h-4 w-4" aria-hidden="true" />
-              Fermer le formulaire
-            </>
-          ) : (
-            <>
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Nouveau produit
-            </>
-          )}
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          Nouveau produit
         </button>
       </div>
 
       {feedback && (
         <div
-          role={feedback.type === 'error' ? 'alert' : 'status'}
-          className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium animate-fade-in ${
+          role="status"
+          className={`rounded-xl border px-4 py-3 text-sm ${
             feedback.type === 'success'
-              ? 'border-success-border bg-success-bg text-success'
-              : 'border-error-border bg-error-bg text-error'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+              : 'border-rose-200 bg-rose-50 text-rose-800'
           }`}
         >
-          {feedback.type === 'success' ? (
-            <CheckCircle2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-          ) : (
-            <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
-          )}
-          <span>{feedback.text}</span>
+          {feedback.message}
         </div>
       )}
 
-      <CategoriesManagerPanel
-        categories={categories}
-        products={products}
-        onCategoriesChange={(nextCategories) => {
-          setCategories(nextCategories);
-          setProducts((prev) =>
-            prev.map((prod) => {
-              const matched = nextCategories.find((c) => c.id === prod.categoryId);
-              return matched
-                ? { ...prod, categoryName: matched.name, categorySlug: matched.slug }
-                : prod;
-            })
-          );
-          setCreateForm((prev) => ({
-            ...prev,
-            categoryId: nextCategories.some((c) => c.id === prev.categoryId)
-              ? prev.categoryId
-              : (nextCategories[0]?.id ?? ''),
-          }));
-          if (categoryFilter !== 'all' && !nextCategories.some((c) => c.id === categoryFilter)) {
-            setCategoryFilter('all');
-          }
-        }}
-        onFeedback={setFeedback}
-      />
+      {editing && (
+        <ProductForm
+          product={editing === 'new' ? null : editing}
+          categories={categories}
+          onClose={() => setEditing(null)}
+          onSaved={(message) => {
+            setFeedback({ type: 'success', message });
+            setEditing(null);
+            router.refresh();
+          }}
+        />
+      )}
 
-      {/* Create Form */}
-      {showCreateForm && (
-        <form
-          onSubmit={handleCreateSubmit}
-          className="form-section-accent animate-slide-up"
-        >
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div>
-              <h3 className="text-base font-bold text-brand-night">
-                Ajouter un article au catalogue
-              </h3>
-              <p className="text-xs text-ink-muted">
-                Visuel compressé en WebP ≤ 200 Ko.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowCreateForm(false)}
-              className="icon-btn-ghost"
-              aria-label="Fermer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
+      {filtered.length === 0 ? (
+        <div className="card flex flex-col items-center gap-3 p-12 text-center">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-night/5 text-night">
+            <Package className="h-6 w-6" aria-hidden="true" />
+          </span>
+          <p className="font-serif text-xl font-semibold text-ink">Aucun produit</p>
+          <p className="max-w-sm text-sm text-muted">
+            Ajustez la recherche ou créez votre premier article.
+          </p>
+        </div>
+      ) : (
+        <ul className="space-y-3">
+          {filtered.map((product) => (
+            <li key={product.id} className="card flex items-center gap-4 p-4">
+              <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-surface">
+                {product.imagePath ? (
+                  <img
+                    src={product.imagePath}
+                    alt={product.name}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center text-night/20">
+                    <ImagePlus className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                )}
+              </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="create-name" className="label">
-                Nom du produit <span className="text-error">*</span>
-              </label>
-              <input
-                id="create-name"
-                type="text"
-                required
-                value={createForm.name}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, name: e.target.value }))
-                }
-                placeholder="Ex. Robot Pâtissier Multifonction 1200W"
-                className="input"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="create-category" className="label">
-                Catégorie <span className="text-error">*</span>
-              </label>
-              <select
-                id="create-category"
-                required
-                value={createForm.categoryId}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, categoryId: e.target.value }))
-                }
-                className="input"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="create-price" className="label">
-                Prix unitaire (FCFA entier) <span className="text-error">*</span>
-              </label>
-              <input
-                id="create-price"
-                type="number"
-                min={0}
-                step={1}
-                required
-                value={createForm.unitPriceXaf}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, unitPriceXaf: e.target.value }))
-                }
-                className="input"
-              />
-              {createPricePreview !== null && (
-                <p className="input-hint font-medium text-brand-night">
-                  Affiché : {formatXAF(createPricePreview)}
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="line-clamp-2 font-medium leading-snug text-ink">
+                    {product.name}
+                  </p>
+                  {!product.isActive && (
+                    <span className="badge bg-zinc-100 text-zinc-600">Inactif</span>
+                  )}
+                  {product.isFeatured && (
+                    <span className="badge bg-gold-pale text-gold">À la une</span>
+                  )}
+                  {product.isWeddingGift && (
+                    <span className="badge bg-night/10 text-night">Cadeau</span>
+                  )}
+                  {product.isFragile && (
+                    <span className="badge bg-rose-50 text-rose-700">Fragile</span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-muted">
+                  {product.categoryName ?? 'Sans catégorie'} ·{' '}
+                  {PRODUCT_SIZE_TIER_LABELS[product.sizeTier]}
                 </p>
-              )}
-            </div>
+                <p className="mt-1 text-sm font-semibold text-night">
+                  {formatXAF(product.unitPriceXaf)}
+                </p>
+              </div>
 
-            <div className="space-y-1.5">
-              <label htmlFor="create-tier" className="label">
-                Dimension emballage <span className="text-error">*</span>
-              </label>
-              <select
-                id="create-tier"
-                value={createForm.sizeTier}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({
-                    ...prev,
-                    sizeTier: e.target.value as ProductSizeTier,
-                  }))
-                }
-                className="input"
-              >
-                {PRODUCT_SIZE_TIERS.map((tier) => (
-                  <option key={tier} value={tier}>
-                    {PRODUCT_SIZE_TIER_LABELS[tier]} ({tier})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="create-description" className="label">
-              Description commerciale <span className="text-error">*</span>
-            </label>
-            <textarea
-              id="create-description"
-              rows={3}
-              required
-              value={createForm.description}
-              onChange={(e) =>
-                setCreateForm((prev) => ({ ...prev, description: e.target.value }))
-              }
-              className="input"
-            />
-          </div>
-
-          <ImageWebpUploader
-            value={createForm.imagePath}
-            onChange={(nextPath) =>
-              setCreateForm((prev) => ({ ...prev, imagePath: nextPath }))
-            }
-            folder="products"
-            filenameHint={createForm.name || 'produit'}
-            label="Photo du produit (compressée en WebP ≤ 200 Ko)"
-            disabled={isPending}
-          />
-
-          <div className="flex flex-wrap gap-5 pt-1">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-error">
-              <input
-                type="checkbox"
-                checked={createForm.isFragile}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, isFragile: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-border text-error"
-              />
-              Article fragile (livraison Yaoundé uniquement)
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-              <input
-                type="checkbox"
-                checked={createForm.isWeddingGift}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, isWeddingGift: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-border text-brand-gold"
-              />
-              Recommandé en idée cadeau d'événement
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-              <input
-                type="checkbox"
-                checked={createForm.isFeatured}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, isFeatured: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-border text-brand-night"
-              />
-              Mettre en vedette sur l'accueil
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-              <input
-                type="checkbox"
-                checked={createForm.isActive}
-                onChange={(e) =>
-                  setCreateForm((prev) => ({ ...prev, isActive: e.target.checked }))
-                }
-                className="h-4 w-4 rounded border-border text-brand-night"
-              />
-              Visible en vitrine
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <button
-              type="button"
-              onClick={() => setShowCreateForm(false)}
-              className="btn btn-secondary"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="btn btn-primary gap-2"
-            >
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Enregistrer le produit
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Edit Form */}
-      {editingProductId && editForm && (
-        <form
-          onSubmit={handleEditSubmit}
-          className="form-section-gold animate-slide-up"
-        >
-          <div className="flex items-center justify-between border-b border-border pb-3">
-            <div>
-              <h3 className="text-base font-bold text-ink">
-                Modifier « {editForm.name} »
-              </h3>
-              <p className="text-xs text-ink-muted">
-                Les commandes déjà enregistrées conservent leurs prix et dimensions figés.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={closeEditModal}
-              className="icon-btn-ghost"
-              aria-label="Fermer l'édition"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="space-y-1.5 sm:col-span-2">
-              <label htmlFor="edit-name" className="label">
-                Nom du produit <span className="text-error">*</span>
-              </label>
-              <input
-                id="edit-name"
-                type="text"
-                required
-                value={editForm.name}
-                onChange={(e) =>
-                  setEditForm((prev) => (prev ? { ...prev, name: e.target.value } : prev))
-                }
-                className="input"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit-category" className="label">
-                Catégorie <span className="text-error">*</span>
-              </label>
-              <select
-                id="edit-category"
-                required
-                value={editForm.categoryId}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, categoryId: e.target.value } : prev
-                  )
-                }
-                className="input"
-              >
-                {categories.map((cat) => (
-                  <option key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit-price" className="label">
-                Prix unitaire (FCFA entier) <span className="text-error">*</span>
-              </label>
-              <input
-                id="edit-price"
-                type="number"
-                min={0}
-                step={1}
-                required
-                value={editForm.unitPriceXaf}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, unitPriceXaf: e.target.value } : prev
-                  )
-                }
-                className="input"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label htmlFor="edit-tier" className="label">
-                Dimension emballage <span className="text-error">*</span>
-              </label>
-              <select
-                id="edit-tier"
-                value={editForm.sizeTier}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, sizeTier: e.target.value as ProductSizeTier } : prev
-                  )
-                }
-                className="input"
-              >
-                {PRODUCT_SIZE_TIERS.map((tier) => (
-                  <option key={tier} value={tier}>
-                    {PRODUCT_SIZE_TIER_LABELS[tier]} ({tier})
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="space-y-1.5">
-            <label htmlFor="edit-desc" className="label">
-              Description <span className="text-error">*</span>
-            </label>
-            <textarea
-              id="edit-desc"
-              rows={3}
-              required
-              value={editForm.description}
-              onChange={(e) =>
-                setEditForm((prev) =>
-                  prev ? { ...prev, description: e.target.value } : prev
-                )
-              }
-              className="input"
-            />
-          </div>
-
-          <ImageWebpUploader
-            value={editForm.imagePath}
-            onChange={(nextPath) =>
-              setEditForm((prev) => (prev ? { ...prev, imagePath: nextPath } : prev))
-            }
-            folder="products"
-            filenameHint={editForm.slug || editForm.name}
-            label="Photo du produit (WebP ≤ 200 Ko)"
-            disabled={isPending}
-          />
-
-          <div className="flex flex-wrap gap-5 pt-1">
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-error">
-              <input
-                type="checkbox"
-                checked={editForm.isFragile}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, isFragile: e.target.checked } : prev
-                  )
-                }
-                className="h-4 w-4 rounded border-border text-error"
-              />
-              Article fragile (Yaoundé uniquement)
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-              <input
-                type="checkbox"
-                checked={editForm.isWeddingGift}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, isWeddingGift: e.target.checked } : prev
-                  )
-                }
-                className="h-4 w-4 rounded border-border text-brand-gold"
-              />
-              Idée cadeau d'événement
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-              <input
-                type="checkbox"
-                checked={editForm.isFeatured}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, isFeatured: e.target.checked } : prev
-                  )
-                }
-                className="h-4 w-4 rounded border-border text-brand-night"
-              />
-              Mis en vedette
-            </label>
-
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-ink-muted">
-              <input
-                type="checkbox"
-                checked={editForm.isActive}
-                onChange={(e) =>
-                  setEditForm((prev) =>
-                    prev ? { ...prev, isActive: e.target.checked } : prev
-                  )
-                }
-                className="h-4 w-4 rounded border-border text-brand-night"
-              />
-              Actif en vitrine
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-border pt-4">
-            <button
-              type="button"
-              onClick={closeEditModal}
-              className="btn btn-secondary"
-            >
-              Annuler
-            </button>
-            <button
-              type="submit"
-              disabled={isPending}
-              className="btn btn-primary gap-2"
-            >
-              {isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Enregistrer les modifications
-            </button>
-          </div>
-        </form>
-      )}
-
-      {/* Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter('all')}
-            className={`btn ${
-              categoryFilter === 'all' ? 'btn-primary' : 'btn-secondary'
-            } text-xs`}
-          >
-            Toutes ({products.length})
-          </button>
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategoryFilter(cat.id)}
-              className={`btn text-xs ${
-                categoryFilter === cat.id ? 'btn-primary' : 'btn-secondary'
-              }`}
-            >
-              {cat.name}
-            </button>
-          ))}
-        </div>
-
-        <div className="relative w-full sm:w-64 search-input-wrapper">
-          <Search className="search-icon" aria-hidden="true" />
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Rechercher un produit…"
-            className="search-input"
-          />
-        </div>
-      </div>
-
-      {/* Products List */}
-      <div className="card overflow-hidden">
-        <div className="divide-y divide-border/50">
-          {filteredProducts.length === 0 ? (
-            <div className="empty-state p-10">
-              <Package className="empty-state-icon" />
-              <h3 className="empty-state-title">
-                {products.length === 0
-                  ? 'Votre catalogue est encore vide. Ajoutez votre premier produit !'
-                  : 'Aucun produit trouvé pour cette recherche.'}
-              </h3>
-              {products.length === 0 && categories.length > 0 && (
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => {
-                    setFeedback(null);
-                    setShowCreateForm(true);
-                  }}
-                  className="btn btn-primary btn-sm gap-2"
+                  onClick={() => void toggleActive(product)}
+                  disabled={pendingId === product.id}
+                  className="btn btn-ghost btn-sm"
+                  title={product.isActive ? 'Désactiver' : 'Activer'}
                 >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  Ajouter mon premier produit
+                  {pendingId === product.id ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  )}
                 </button>
-              )}
-            </div>
-          ) : (
-            filteredProducts.map((product) => {
-              const isBusy = isPending && busyProductId === product.id;
-
-              return (
-                <div
-                  key={product.id}
-                  className={`flex flex-col gap-4 p-4 transition-colors sm:flex-row sm:items-center sm:justify-between ${
-                    product.isActive ? '' : 'bg-surface/50 opacity-80'
-                  }`}
+                <button
+                  type="button"
+                  onClick={() => setEditing(product)}
+                  className="btn btn-ghost btn-sm"
+                  title="Modifier"
                 >
-                  <div className="flex min-w-0 items-start gap-4">
-                    <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border bg-surface">
-                      {product.imagePath ? (
-                        <img
-                          src={product.imagePath}
-                          alt={product.name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <Package className="h-6 w-6 text-border" aria-hidden="true" />
-                      )}
-                    </div>
+                  <Pencil className="h-4 w-4" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void remove(product)}
+                  disabled={pendingId === product.id}
+                  className="btn btn-ghost btn-sm text-rose-600 hover:bg-rose-50"
+                  title="Supprimer"
+                >
+                  <Trash2 className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
-                    <div className="min-w-0 space-y-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <h3 className="truncate text-sm font-bold text-ink">
-                          {product.name}
-                        </h3>
-                        <span className={`badge ${
-                          product.sizeTier === 'SMALL' ? 'tier-small' :
-                          product.sizeTier === 'MEDIUM' ? 'tier-medium' : 'tier-large'
-                        } text-micro`}>
-                          {PRODUCT_SIZE_TIER_LABELS[product.sizeTier]}
-                        </span>
-                        {product.isFragile && (
-                          <span className="badge badge-error text-micro">
-                            Fragile (Yaoundé)
-                          </span>
-                        )}
-                        {!product.isActive && (
-                          <span className="badge badge-neutral text-micro">
-                            Masqué
-                          </span>
-                        )}
-                        {product.isWeddingGift && (
-                          <span className="gift-badge text-micro">
-                            <Gift className="h-3 w-3" aria-hidden="true" />
-                            Idée Cadeau
-                          </span>
-                        )}
-                        {product.isFeatured && (
-                          <span className="featured-badge text-micro">
-                            <Star className="h-3 w-3" aria-hidden="true" />
-                            Vedette
-                          </span>
-                        )}
-                      </div>
+function ProductForm({
+  product,
+  categories,
+  onClose,
+  onSaved,
+}: {
+  product: ProductDTO | null;
+  categories: CategoryDTO[];
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const [categoryId, setCategoryId] = useState(
+    product?.categoryId ?? categories[0]?.id ?? ''
+  );
+  const [name, setName] = useState(product?.name ?? '');
+  const [description, setDescription] = useState(product?.description ?? '');
+  const [price, setPrice] = useState(String(product?.unitPriceXaf ?? ''));
+  const [sizeTier, setSizeTier] = useState<ProductSizeTier>(product?.sizeTier ?? 'MEDIUM');
+  const [imagePath, setImagePath] = useState<string | null>(product?.imagePath ?? null);
+  const [isFragile, setIsFragile] = useState(product?.isFragile ?? false);
+  const [isWeddingGift, setIsWeddingGift] = useState(product?.isWeddingGift ?? false);
+  const [isFeatured, setIsFeatured] = useState(product?.isFeatured ?? false);
+  const [isActive, setIsActive] = useState(product?.isActive ?? true);
+  const [error, setError] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
 
-                      <p className="text-xs text-ink-muted">
-                        {product.categoryName ?? 'Catégorie'} ·{' '}
-                        <span className="font-semibold text-ink">
-                          {formatXAF(product.unitPriceXaf)}
-                        </span>
-                      </p>
-                      <p className="line-clamp-1 text-xs text-ink-muted">
-                        {product.description}
-                      </p>
-                    </div>
-                  </div>
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
 
-                  <div className="flex flex-wrap items-center justify-between gap-2 sm:justify-end">
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleToggleActive(product)}
-                        className="btn btn-secondary btn-sm gap-1"
-                        title={product.isActive ? 'Masquer en vitrine' : 'Afficher en vitrine'}
-                      >
-                        {product.isActive ? (
-                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                        ) : (
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        )}
-                        <span className="hidden md:inline">
-                          {product.isActive ? 'Masquer' : 'Activer'}
-                        </span>
-                      </button>
+    const priceXaf = Number.parseInt(price, 10);
+    if (!Number.isInteger(priceXaf) || priceXaf < 0) {
+      setError('Le prix doit être un entier FCFA positif.');
+      return;
+    }
+    if (!categoryId) {
+      setError('Veuillez choisir une catégorie.');
+      return;
+    }
 
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => openEditModal(product)}
-                        className="btn btn-primary btn-sm gap-1 border-brand-night bg-brand-night/5 text-brand-night hover:bg-brand-night/10"
-                      >
-                        <Edit3 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Modifier
-                      </button>
+    setIsSaving(true);
+    const payload = {
+      categoryId,
+      name: name.trim(),
+      description: description.trim(),
+      unitPriceXaf: priceXaf,
+      sizeTier,
+      imagePath,
+      isFragile,
+      isWeddingGift,
+      isFeatured,
+      isActive,
+    };
 
-                      <button
-                        type="button"
-                        disabled={isBusy}
-                        onClick={() => handleDeleteProduct(product)}
-                        aria-label={`Supprimer ${product.name}`}
-                        className={`btn btn-sm ${
-                          isBusy ? 'btn-secondary' : 'btn-ghost text-ink-muted hover:text-error hover:bg-error-bg'
-                        }`}
-                      >
-                        {isBusy ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Trash2 className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
-        </div>
+    const result = product
+      ? await updateProductAction({ ...payload, id: product.id })
+      : await createProductAction(payload);
+
+    setIsSaving(false);
+
+    if (result.ok) {
+      onSaved(result.message);
+    } else {
+      setError(result.error);
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="card overflow-hidden">
+      <div className="flex items-center justify-between border-b border-line bg-night px-5 py-3 text-white">
+        <p className="font-serif text-lg font-semibold">
+          {product ? `Modifier « ${product.name} »` : 'Nouveau produit'}
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+          aria-label="Fermer"
+        >
+          <X className="h-4 w-4" />
+        </button>
       </div>
-    </section>
+
+      <div className="grid gap-5 p-5 sm:p-6 lg:grid-cols-2">
+        <div className="lg:col-span-2">
+          <label htmlFor="product-name" className="label">
+            Nom du produit
+          </label>
+          <input
+            id="product-name"
+            type="text"
+            required
+            minLength={2}
+            maxLength={140}
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            className="field"
+            placeholder="Ex. Machine à café expresso"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="product-category" className="label">
+            Catégorie
+          </label>
+          <select
+            id="product-category"
+            value={categoryId}
+            onChange={(event) => setCategoryId(event.target.value)}
+            className="field"
+            required
+          >
+            {categories.length === 0 && <option value="">Aucune catégorie</option>}
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="product-price" className="label">
+            Prix unitaire (FCFA)
+          </label>
+          <input
+            id="product-price"
+            type="number"
+            required
+            min={0}
+            step={1}
+            value={price}
+            onChange={(event) => setPrice(event.target.value)}
+            className="field tabular-nums"
+            placeholder="25000"
+          />
+        </div>
+
+        <div>
+          <label htmlFor="product-tier" className="label">
+            Format / dimension
+          </label>
+          <select
+            id="product-tier"
+            value={sizeTier}
+            onChange={(event) => setSizeTier(event.target.value as ProductSizeTier)}
+            className="field"
+          >
+            {PRODUCT_SIZE_TIERS.map((tier) => (
+              <option key={tier} value={tier}>
+                {PRODUCT_SIZE_TIER_LABELS[tier]}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <label htmlFor="product-description" className="label">
+            Description
+          </label>
+          <textarea
+            id="product-description"
+            required
+            minLength={5}
+            maxLength={2000}
+            rows={4}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            className="field resize-none"
+            placeholder="Décrivez le produit, sa matière et ce qui le rend unique."
+          />
+        </div>
+
+        <div className="lg:col-span-2">
+          <WebpUploader value={imagePath} onChange={setImagePath} />
+        </div>
+
+        <div className="flex flex-wrap gap-4 lg:col-span-2">
+          <Toggle label="Actif" checked={isActive} onChange={setIsActive} />
+          <Toggle label="À la une" checked={isFeatured} onChange={setIsFeatured} />
+          <Toggle
+            label="Idée cadeau"
+            checked={isWeddingGift}
+            onChange={setIsWeddingGift}
+          />
+          <Toggle label="Fragile" checked={isFragile} onChange={setIsFragile} />
+        </div>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-800 lg:col-span-2"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-surface/60 px-5 py-4 sm:px-6">
+        <button type="button" onClick={onClose} className="btn btn-outline btn-md">
+          Annuler
+        </button>
+        <button type="submit" disabled={isSaving} className="btn btn-primary btn-md">
+          {isSaving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+          {product ? 'Enregistrer' : 'Créer le produit'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function Toggle({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="h-4 w-4 rounded border-line text-night focus:ring-night"
+      />
+      {label}
+    </label>
   );
 }
