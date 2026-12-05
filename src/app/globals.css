@@ -249,6 +249,38 @@
 }
 
 /* ============================================================
+   UTILITY CLASSES — Generated from @theme tokens
+   ============================================================ */
+
+/* Brand Colors */
+@utility bg-brand-night { background-color: var(--color-brand-night); }
+@utility text-brand-night { color: var(--color-brand-night); }
+@utility bg-brand-gold { background-color: var(--color-brand-gold); }
+@utility text-brand-gold { color: var(--color-brand-gold); }
+
+/* Ink & Surface Colors */
+@utility text-ink { color: var(--color-ink); }
+@utility text-ink-muted { color: var(--color-ink-muted); }
+@utility bg-surface { background-color: var(--color-surface); }
+@utility bg-surface-muted { background-color: var(--color-surface-muted); }
+
+/* Border */
+@utility border-border { border-color: var(--color-border); }
+
+/* WhatsApp */
+@utility bg-whatsapp { background-color: var(--color-whatsapp); }
+@utility bg-whatsapp-hover { background-color: var(--color-whatsapp-hover); }
+
+/* Shadows */
+@utility shadow-gold-xs { box-shadow: var(--shadow-gold-xs); }
+
+/* Success Colors */
+@utility bg-success { background-color: var(--color-success); }
+@utility text-success { color: var(--color-success); }
+@utility bg-success-bg { background-color: var(--color-success-bg); }
+@utility border-success-border { border-color: var(--color-success-border); }
+
+/* ============================================================
    BASE LAYER
    ============================================================ */
 
