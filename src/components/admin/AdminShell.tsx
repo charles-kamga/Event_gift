@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   ChevronRight,
   ExternalLink,
@@ -72,10 +73,29 @@ export function AdminShell({
 }: AdminShellProps) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     setOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
 
   const activeLabel =
     NAV_GROUPS.flatMap((group) => group.items).find((item) =>
@@ -92,32 +112,35 @@ export function AdminShell({
         <SidebarFooter session={session} />
       </aside>
 
-      {/* Drawer mobile */}
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <button
-            type="button"
-            aria-label="Fermer le menu"
-            className="absolute inset-0 bg-night/50 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-          <aside className="absolute left-0 top-0 flex h-full w-[85%] max-w-xs flex-col bg-night text-white shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-              <span className="font-serif text-lg font-semibold">{storeName}</span>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
-                aria-label="Fermer le menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <SidebarContent storeName={storeName} pathname={pathname} compact />
-            <SidebarFooter session={session} />
-          </aside>
-        </div>
-      )}
+      {/* Drawer mobile — portail sur <body> pour rester indépendant du header sticky */}
+      {mounted &&
+        open &&
+        createPortal(
+          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu administrateur">
+            <button
+              type="button"
+              aria-label="Fermer le menu"
+              className="absolute inset-0 bg-night/50 backdrop-blur-sm"
+              onClick={() => setOpen(false)}
+            />
+            <aside className="absolute left-0 top-0 flex h-full w-[85%] max-w-xs flex-col bg-night text-white shadow-2xl">
+              <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
+                <span className="font-serif text-lg font-semibold">{storeName}</span>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+                  aria-label="Fermer le menu"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <SidebarContent storeName={storeName} pathname={pathname} compact />
+              <SidebarFooter session={session} />
+            </aside>
+          </div>,
+          document.body
+        )}
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar */}
