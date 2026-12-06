@@ -2,6 +2,11 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { PRODUCT_SIZE_TIERS, type ProductSizeTier } from '@/shared/domain/packaging-matrix';
+import {
+  PACKAGING_MOTIF_CODES,
+  type ItemPackagingSizeChoice,
+  type PackagingMotifCode,
+} from '@/shared/domain/packaging-motifs';
 import type { CartItem, ProductDTO } from '@/shared/types/commerce';
 
 const STORAGE_KEY = 'wedding_gift_cart_v2';
@@ -32,6 +37,11 @@ interface CartContextValue {
     quantity?: number
   ) => void;
   updateQuantity: (productId: string, quantity: number) => void;
+  updatePackaging: (
+    productId: string,
+    packagingSize: ItemPackagingSizeChoice,
+    packagingMotifCode: PackagingMotifCode | null
+  ) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
   openDrawer: (options?: { focusCheckout?: boolean }) => void;
@@ -46,6 +56,18 @@ function normalizeSizeTier(raw: unknown): ProductSizeTier {
     return raw as ProductSizeTier;
   }
   return 'MEDIUM';
+}
+
+function normalizePackagingSize(raw: unknown): ItemPackagingSizeChoice {
+  if (raw === 'SMALL' || raw === 'MEDIUM' || raw === 'LARGE') return raw;
+  return 'NONE';
+}
+
+function normalizeMotifCode(raw: unknown): PackagingMotifCode | null {
+  if (typeof raw === 'string' && (PACKAGING_MOTIF_CODES as readonly string[]).includes(raw)) {
+    return raw as PackagingMotifCode;
+  }
+  return null;
 }
 
 function sanitizeItems(raw: unknown): CartItem[] {
@@ -64,6 +86,7 @@ function sanitizeItems(raw: unknown): CartItem[] {
       (entry as CartItem).quantity >= 1
     ) {
       const item = entry as CartItem;
+      const packagingSize = normalizePackagingSize(item.packagingSize);
       valid.push({
         productId: item.productId,
         slug: item.slug,
@@ -74,6 +97,9 @@ function sanitizeItems(raw: unknown): CartItem[] {
         isWeddingGift: Boolean(item.isWeddingGift),
         imagePath: typeof item.imagePath === 'string' ? item.imagePath : null,
         quantity: Math.max(1, Math.floor(item.quantity)),
+        packagingSize,
+        packagingMotifCode:
+          packagingSize === 'NONE' ? null : normalizeMotifCode(item.packagingMotifCode),
       });
     }
   }
@@ -158,6 +184,8 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             isWeddingGift,
             imagePath: product.imagePath,
             quantity: safeQty,
+            packagingSize: 'NONE',
+            packagingMotifCode: null,
           },
         ];
       });
@@ -174,6 +202,27 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return prev.map((i) => (i.productId === productId ? { ...i, quantity: safeQty } : i));
     });
   }, []);
+
+  const updatePackaging = useCallback(
+    (
+      productId: string,
+      packagingSize: ItemPackagingSizeChoice,
+      packagingMotifCode: PackagingMotifCode | null
+    ) => {
+      setItems((prev) =>
+        prev.map((i) =>
+          i.productId === productId
+            ? {
+                ...i,
+                packagingSize,
+                packagingMotifCode: packagingSize === 'NONE' ? null : packagingMotifCode,
+              }
+            : i
+        )
+      );
+    },
+    []
+  );
 
   const removeItem = useCallback((productId: string) => {
     setItems((prev) => prev.filter((i) => i.productId !== productId));
@@ -212,6 +261,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       lastOrderConfirmation,
       addItem,
       updateQuantity,
+      updatePackaging,
       removeItem,
       clearCart,
       openDrawer,
@@ -227,6 +277,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     lastOrderConfirmation,
     addItem,
     updateQuantity,
+    updatePackaging,
     removeItem,
     clearCart,
     openDrawer,

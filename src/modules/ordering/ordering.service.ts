@@ -8,6 +8,11 @@ import { commerceRepo } from '@/shared/data/repository';
 import { MoneyXAF } from '@/shared/domain/money-xaf';
 import type { PaymentOperator } from '@/shared/domain/order-state';
 import type { ProductSizeTier } from '@/shared/domain/packaging-matrix';
+import {
+  getPackagingMotifByCode,
+  ITEM_PACKAGING_SIZE_LABELS,
+  type ItemPackagingSizeChoice,
+} from '@/shared/domain/packaging-motifs';
 import { PhoneNumberCM } from '@/shared/domain/phone-cm';
 import {
   generateTrackingToken,
@@ -182,14 +187,36 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
     );
   }
 
-  // 2. Agregation des lignes et lecture des donnees autoritaires cote serveur
-  const aggregatedItems = new Map<string, number>();
+  // 2. Agregation des lignes par produit + conservation du choix d'emballage
+  const aggregatedItems = new Map<
+    string,
+    {
+      quantity: number;
+      packagingSize: ItemPackagingSizeChoice;
+      packagingMotifLabel: string | null;
+    }
+  >();
   for (const item of data.items) {
-    const nextQty = (aggregatedItems.get(item.productId) ?? 0) + item.quantity;
+    const prev = aggregatedItems.get(item.productId);
+    const nextQty = (prev?.quantity ?? 0) + item.quantity;
     if (nextQty > 50) {
       throw new ValidationError('Quantité maximale dépassée pour un article (50 max).');
     }
-    aggregatedItems.set(item.productId, nextQty);
+
+    const size: ItemPackagingSizeChoice = item.packagingSize ?? prev?.packagingSize ?? 'NONE';
+    let motifLabel: string | null = prev?.packagingMotifLabel ?? null;
+    if (size === 'NONE') {
+      motifLabel = null;
+    } else if (item.packagingMotifCode) {
+      const foundMotif = getPackagingMotifByCode(item.packagingMotifCode);
+      motifLabel = foundMotif ? foundMotif.label : null;
+    }
+
+    aggregatedItems.set(item.productId, {
+      quantity: nextQty,
+      packagingSize: size,
+      packagingMotifLabel: motifLabel,
+    });
   }
 
   // 3. Lecture produits + recalcul serveur XAF strictement sur les articles (hors emballage et livraison)
@@ -200,12 +227,14 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
     name: string;
     sizeTier: ProductSizeTier;
     isFragile: boolean;
+    packagingSize: ItemPackagingSizeChoice;
+    packagingMotifLabel: string | null;
     unitPriceXaf: number;
     quantity: number;
     lineTotalXaf: number;
   }> = [];
 
-  for (const [productId, quantity] of aggregatedItems.entries()) {
+  for (const [productId, entry] of aggregatedItems.entries()) {
     const product = await commerceRepo.getProductById(productId);
     if (!product || !product.isActive) {
       throw new ValidationError(
@@ -218,16 +247,22 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
     }
 
     const unitPrice = MoneyXAF.of(product.unitPriceXaf);
-    const lineTotal = unitPrice.multiply(quantity);
+    const lineTotal = unitPrice.multiply(entry.quantity);
     subtotal = subtotal.add(lineTotal);
+
+    // La taille d'emballage est toujours imposee selon le gabarit reel de l'article
+    const enforcedPackagingSize: ItemPackagingSizeChoice =
+      entry.packagingSize === 'NONE' ? 'NONE' : product.sizeTier;
 
     loadedProducts.push({
       productId: product.id,
       name: product.name,
       sizeTier: product.sizeTier,
       isFragile: product.isFragile,
+      packagingSize: enforcedPackagingSize,
+      packagingMotifLabel: enforcedPackagingSize === 'NONE' ? null : entry.packagingMotifLabel,
       unitPriceXaf: unitPrice.toNumber(),
-      quantity,
+      quantity: entry.quantity,
       lineTotalXaf: lineTotal.toNumber(),
     });
   }
@@ -237,6 +272,8 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
     productNameSnapshot: p.name,
     sizeTierSnapshot: p.sizeTier,
     isFragileSnapshot: p.isFragile,
+    packagingSizeSnapshot: p.packagingSize,
+    packagingMotifSnapshot: p.packagingMotifLabel,
     packagingFeeXaf: 0,
     unitPriceXaf: p.unitPriceXaf,
     quantity: p.quantity,
@@ -264,8 +301,10 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
     packagingFeeXaf: 0,
     giftMessage: data.customerNote,
     deliveryZoneId: fallbackZone?.id ?? '',
-    deliveryZoneNameSnapshot: 'À convenir sur WhatsApp',
-    deliveryAddress: data.customerNote ?? 'À convenir sur WhatsApp',
+    deliveryZoneNameSnapshot: data.wantsDelivery
+      ? 'Livraison demandée (à convenir sur WhatsApp)'
+      : 'Retrait sur place (sans livraison)',
+    deliveryAddress: data.customerNote ?? (data.wantsDelivery ? 'À convenir sur WhatsApp' : 'Retrait sur place'),
     deliveryFeeXaf: 0,
     hasFragileItems,
     subtotalXaf: subtotal.toNumber(),
@@ -279,14 +318,25 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
   const trackingUrl = `${getAppBaseUrl()}/suivi/${token}`;
   const whatsappMessage = buildWhatsAppCheckoutMessage({
     orderNumber: order.orderNumber,
-    items: loadedProducts.map((item) => ({
-      name: item.name,
-      quantity: item.quantity,
-      unitPriceXaf: item.unitPriceXaf,
-      lineTotalXaf: item.lineTotalXaf,
-    })),
+    items: loadedProducts.map((item) => {
+      let packagingSummary: string | null = null;
+      if (item.packagingSize !== 'NONE') {
+        const sizeLabel = ITEM_PACKAGING_SIZE_LABELS[item.packagingSize];
+        packagingSummary = item.packagingMotifLabel
+          ? `${sizeLabel} — Motif ${item.packagingMotifLabel}`
+          : sizeLabel;
+      }
+      return {
+        name: item.name,
+        quantity: item.quantity,
+        unitPriceXaf: item.unitPriceXaf,
+        lineTotalXaf: item.lineTotalXaf,
+        packagingSummary,
+      };
+    }),
     totalXaf: subtotal.toNumber(),
     customerName: data.customerName,
+    wantsDelivery: data.wantsDelivery,
     customerNote: data.customerNote,
     trackingUrl,
   });

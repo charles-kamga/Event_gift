@@ -1,6 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { PAYMENT_OPERATORS } from '@/shared/domain/order-state';
+import { PACKAGING_MOTIF_CODES } from '@/shared/domain/packaging-motifs';
 import { PhoneNumberCM } from '@/shared/domain/phone-cm';
 import { DATA_WEBP_PREFIX, MAX_RECEIPT_WEBP_BYTES } from '@/shared/security/webp';
 
@@ -12,6 +13,15 @@ export const checkoutItemSchema = z
       .int('La quantité doit être un nombre entier.')
       .min(1, 'La quantité minimale est 1.')
       .max(50, 'Maximum 50 unités par article.'),
+    packagingSize: z
+      .enum(['NONE', 'SMALL', 'MEDIUM', 'LARGE'])
+      .optional()
+      .default('NONE'),
+    packagingMotifCode: z
+      .enum(PACKAGING_MOTIF_CODES)
+      .nullable()
+      .optional()
+      .default(null),
   })
   .strip();
 
@@ -61,6 +71,7 @@ export const checkoutSchema = z
       .nullable()
       .optional()
       .transform((v) => (v && v.length > 0 ? v : null)),
+    wantsDelivery: z.boolean().optional().default(false),
     idempotencyKey: z
       .string()
       .trim()

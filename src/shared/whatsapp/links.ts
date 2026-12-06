@@ -35,6 +35,7 @@ export interface WhatsAppCheckoutItemLine {
   quantity: number;
   unitPriceXaf: number;
   lineTotalXaf: number;
+  packagingSummary?: string | null;
 }
 
 export function buildWhatsAppCheckoutMessage(params: {
@@ -42,6 +43,7 @@ export function buildWhatsAppCheckoutMessage(params: {
   items: readonly WhatsAppCheckoutItemLine[];
   totalXaf: number;
   customerName: string;
+  wantsDelivery?: boolean;
   customerNote?: string | null;
   trackingUrl?: string | null;
 }): string {
@@ -55,6 +57,9 @@ export function buildWhatsAppCheckoutMessage(params: {
     lines.push(
       `• ${item.quantity} × ${item.name} (${formatXAF(item.unitPriceXaf)}) = ${formatXAF(item.lineTotalXaf)}`
     );
+    if (item.packagingSummary) {
+      lines.push(`  ↳ Emballage : ${item.packagingSummary}`);
+    }
   }
 
   lines.push('');
@@ -62,6 +67,11 @@ export function buildWhatsAppCheckoutMessage(params: {
   lines.push('(Hors emballage et livraison)');
   lines.push('');
   lines.push(`Client : ${params.customerName}`);
+  lines.push(
+    params.wantsDelivery
+      ? 'Livraison souhaitée : Oui (tarif à convenir sur WhatsApp)'
+      : 'Livraison souhaitée : Non (retrait sur place)'
+  );
 
   if (params.customerNote && params.customerNote.trim().length > 0) {
     lines.push(`Note : ${params.customerNote.trim()}`);

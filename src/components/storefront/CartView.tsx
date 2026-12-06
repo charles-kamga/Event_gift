@@ -14,6 +14,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useCart } from '@/shared/cart/cart-context';
+import { ItemPackagingPicker } from './ItemPackagingPicker';
 import { PriceDisplay } from './PriceDisplay';
 
 export function CartView() {
@@ -25,6 +26,7 @@ export function CartView() {
     hydrated,
     lastOrderConfirmation,
     updateQuantity,
+    updatePackaging,
     removeItem,
     clearCart,
     setLastOrderConfirmation,
@@ -32,6 +34,7 @@ export function CartView() {
 
   const [customerName, setCustomerName] = useState('');
   const [customerNote, setCustomerNote] = useState('');
+  const [wantsDelivery, setWantsDelivery] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,9 +60,15 @@ export function CartView() {
           items: items.map((item) => ({
             productId: item.productId,
             quantity: item.quantity,
+            packagingSize: item.packagingSize ?? 'NONE',
+            packagingMotifCode:
+              item.packagingSize && item.packagingSize !== 'NONE'
+                ? item.packagingMotifCode ?? null
+                : null,
           })),
           customerName: customerName.trim(),
           customerNote: customerNote.trim() || null,
+          wantsDelivery,
           idempotencyKey: crypto.randomUUID(),
         }),
       });
@@ -272,6 +281,16 @@ export function CartView() {
 
                   <PriceDisplay amountXaf={item.unitPriceXaf * item.quantity} size="md" />
                 </div>
+
+                <ItemPackagingPicker
+                  productName={item.name}
+                  defaultSizeTier={item.sizeTier}
+                  packagingSize={item.packagingSize ?? 'NONE'}
+                  packagingMotifCode={item.packagingMotifCode ?? null}
+                  onChange={(nextSize, nextMotif) =>
+                    updatePackaging(item.productId, nextSize, nextMotif)
+                  }
+                />
               </div>
             </li>
           ))}
@@ -308,6 +327,34 @@ export function CartView() {
               placeholder="Ex. Marie Ngono"
               className="field"
             />
+          </div>
+
+          <div>
+            <span className="label">Souhaitez-vous bénéficier de la livraison ?</span>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setWantsDelivery(false)}
+                className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  !wantsDelivery
+                    ? 'border-night bg-night text-white'
+                    : 'border-line bg-paper text-ink hover:border-night/40'
+                }`}
+              >
+                Non (retrait sur place)
+              </button>
+              <button
+                type="button"
+                onClick={() => setWantsDelivery(true)}
+                className={`min-h-10 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  wantsDelivery
+                    ? 'border-night bg-night text-white'
+                    : 'border-line bg-paper text-ink hover:border-night/40'
+                }`}
+              >
+                Oui, livraison souhaitée
+              </button>
+            </div>
           </div>
 
           <div>
