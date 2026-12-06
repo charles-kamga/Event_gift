@@ -2,7 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import crypto from 'node:crypto';
 import { POST as checkoutRoute } from '@/app/api/checkout/route';
 import { GET as getHealthRoute } from '@/app/api/health/route';
-import { GET as getInvoicePdfRoute } from '@/app/api/invoices/[token]/pdf/route';
+import { unlockRecapOrderAction } from '@/app/(storefront)/suivi/[token]/actions';
+import {
+  GET as getInvoicePdfRoute,
+  POST as postInvoicePdfRoute,
+} from '@/app/api/invoices/[token]/pdf/route';
 import { POST as simulateSandboxRoute } from '@/app/api/payments/sandbox/simulate/route';
 import { POST as paymentWebhookRoute } from '@/app/api/webhooks/payment/route';
 import {
@@ -128,6 +132,64 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     const routeRes = await getInvoicePdfRoute();
     expect(routeRes.status).toBe(410);
     expect(routeRes.headers.get('cache-control')).toBe('no-store');
+  });
+
+  it('POST /api/invoices/[token]/pdf exige la session admin et genere un PDF avec les deux numeros', async () => {
+    const order = await createWhatsAppOrder({
+      items: [{ productId: BLENDER_PRODUCT_ID, quantity: 1 }],
+      customerName: 'Jean-Marc Mbarga',
+      idempotencyKey: crypto.randomUUID(),
+    });
+
+    process.env.ADMIN_PASSWORD = 'secret-test-password';
+    const unauthRes = await postInvoicePdfRoute(
+      new Request(`http://localhost:3000/api/invoices/${order.trackingToken}/pdf`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          receivingPhone: '+237699112233',
+          sendingPhone: '+237677445566',
+        }),
+      }),
+      { params: Promise.resolve({ token: order.trackingToken }) }
+    );
+    expect(unauthRes.status).toBe(401);
+
+    delete process.env.ADMIN_PASSWORD;
+    (process.env as Record<string, string | undefined>).NODE_ENV = 'development';
+    const okRes = await postInvoicePdfRoute(
+      new Request(`http://localhost:3000/api/invoices/${order.trackingToken}/pdf`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          receivingPhone: '699112233',
+          sendingPhone: '677445566',
+        }),
+      }),
+      { params: Promise.resolve({ token: order.trackingToken }) }
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get('content-type')).toBe('application/pdf');
+    const bytes = new Uint8Array(await okRes.arrayBuffer());
+    expect(Buffer.from(bytes.slice(0, 5)).toString('ascii')).toBe('%PDF-');
+  });
+
+  it('unlockRecapOrderAction exige ADMIN_PASSWORD sans session persistante', async () => {
+    const order = await createWhatsAppOrder({
+      items: [{ productId: BLENDER_PRODUCT_ID, quantity: 1 }],
+      customerName: 'Pauline Ndongo',
+      idempotencyKey: crypto.randomUUID(),
+    });
+
+    process.env.ADMIN_PASSWORD = 'recap-secret-password';
+    const denied = await unlockRecapOrderAction(order.trackingToken, 'mauvais-mdp');
+    expect(denied.ok).toBe(false);
+
+    const allowed = await unlockRecapOrderAction(order.trackingToken, 'recap-secret-password');
+    expect(allowed.ok).toBe(true);
+    if (allowed.ok) {
+      expect(allowed.order.orderNumber).toBe(order.order.orderNumber);
+    }
   });
 
   it('RG-05 : les articles restent commandables sans gestion de stock (12 unites sans blocage)', async () => {

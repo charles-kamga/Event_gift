@@ -1,10 +1,31 @@
 import { NextResponse } from 'next/server';
+import { z } from 'zod';
+import { getAdminSession, verifyAdminPassword } from '@/modules/admin/admin-auth';
+import { PdfLibInvoiceGenerator } from '@/modules/invoicing/pdf-lib-invoice.generator';
+import { getPublicOrderByToken } from '@/modules/ordering/ordering.service';
+import { commerceRepo } from '@/shared/data/repository';
+import { PhoneNumberCM } from '@/shared/domain/phone-cm';
+import { hashTrackingToken } from '@/shared/security/crypto';
 
 export const runtime = 'nodejs';
 
+const generateReceiptSchema = z.object({
+  receivingPhone: z.string().trim().min(9, 'Numéro de réception requis.').max(24),
+  sendingPhone: z.string().trim().min(9, "Numéro d'envoi requis.").max(24),
+  adminPassword: z.string().optional(),
+});
+
+function formatDepositPhone(raw: string, label: string): string {
+  try {
+    return PhoneNumberCM.parse(raw).formatDisplay();
+  } catch {
+    throw new Error(`${label} invalide. Format attendu : +237 6XX XX XX XX.`);
+  }
+}
+
 /**
- * La generation et la delivrance de factures PDF sur le site sont desactivees :
- * le site etablit uniquement la liste des articles et le total puis redirige vers WhatsApp.
+ * La delivrance publique directe (GET) reste desactivee :
+ * le client ne peut pas generer ou telecharger de facture sans validation du service client.
  */
 export async function GET() {
   return NextResponse.json(
@@ -14,4 +35,128 @@ export async function GET() {
     },
     { status: 410, headers: { 'Cache-Control': 'no-store' } }
   );
+}
+
+/**
+ * Generation du recu PDF par le service client (session admin requise) a partir
+ * des deux numeros de transaction Mobile Money (reception & envoi).
+ */
+export async function POST(
+  request: Request,
+  context: { params: Promise<{ token: string }> }
+) {
+  let body: unknown;
+  const contentType = request.headers.get('content-type') ?? '';
+  try {
+    if (contentType.includes('application/json')) {
+      body = await request.json();
+    } else {
+      const formData = await request.formData();
+      body = {
+        receivingPhone: String(formData.get('receivingPhone') ?? ''),
+        sendingPhone: String(formData.get('sendingPhone') ?? ''),
+        adminPassword: String(formData.get('adminPassword') ?? ''),
+      };
+    }
+  } catch {
+    return NextResponse.json(
+      { error: 'Requête invalide.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  const parsed = generateReceiptSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: parsed.error.issues[0]?.message ?? 'Numéros de transaction invalides.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  const passwordValid = Boolean(
+    parsed.data.adminPassword && verifyAdminPassword(parsed.data.adminPassword)
+  );
+  const session = passwordValid ? null : await getAdminSession();
+  if (!passwordValid && !session) {
+    return NextResponse.json(
+      { error: 'Accès réservé au service client. Mot de passe administrateur requis.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  let receivingPhone: string;
+  let sendingPhone: string;
+  try {
+    receivingPhone = formatDepositPhone(parsed.data.receivingPhone, 'Numéro de réception');
+    sendingPhone = formatDepositPhone(parsed.data.sendingPhone, "Numéro d'envoi");
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : 'Numéro invalide.' },
+      { status: 400, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  const { token } = await context.params;
+  const [order, adminOrder, storeSettings] = await Promise.all([
+    getPublicOrderByToken(token),
+    commerceRepo.getOrderByTrackingTokenHash(hashTrackingToken(token)),
+    commerceRepo.getStoreSettings(),
+  ]);
+
+  if (!order) {
+    return NextResponse.json(
+      { error: 'Commande introuvable.' },
+      { status: 404, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
+  if (
+    adminOrder &&
+    (adminOrder.order.status === 'PENDING_PAYMENT' ||
+      adminOrder.order.status === 'AWAITING_PAYMENT_VERIFICATION')
+  ) {
+    try {
+      await commerceRepo.transitionOrderStatus(
+        adminOrder.id,
+        'PAID',
+        session?.mode === 'local-dev-preview' ? 'service' : 'owner-ssr'
+      );
+    } catch {
+      // Ne bloque pas la génération du reçu si la transition a déjà eu lieu.
+    }
+  }
+
+  const nowIso = new Date().toISOString();
+  const orderId = adminOrder?.id ?? order.orderNumber;
+  const invoice = order.invoice ?? {
+    id: orderId,
+    orderId,
+    invoiceNumber: `REC-${order.orderNumber}`,
+    issuedAt: nowIso,
+    totalSnapshotXaf: order.totalXaf,
+    pdfStoragePath: null,
+  };
+
+  const generator = new PdfLibInvoiceGenerator();
+  const pdfBytes = await generator.generateInvoicePdf({
+    order: { ...order, status: 'PAID' },
+    invoice,
+    storeSettings,
+    depositDetails: {
+      receivingPhone,
+      sendingPhone,
+      operatorLabel: 'Mobile Money (OM / MoMo)',
+    },
+  });
+
+  const safeFilename = order.orderNumber.replace(/[^a-zA-Z0-9_-]/g, '');
+
+  return new NextResponse(Buffer.from(pdfBytes), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="Recu-${safeFilename}.pdf"`,
+      'Cache-Control': 'no-store',
+    },
+  });
 }

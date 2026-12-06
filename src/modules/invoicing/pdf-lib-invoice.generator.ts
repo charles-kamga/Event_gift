@@ -272,11 +272,13 @@ export class PdfLibInvoiceGenerator implements InvoiceGeneratorPort {
     y = pageHeight - headerHeight - 26;
 
     // --- 2. METADONNEES COMMANDE & PAIEMENT ---
-    const operatorLabel = order.latestPayment
-      ? PAYMENT_OPERATOR_LABELS[order.latestPayment.operator]
-      : 'Mobile Money';
+    const operatorLabel =
+      data.depositDetails?.operatorLabel ??
+      (order.latestPayment
+        ? PAYMENT_OPERATOR_LABELS[order.latestPayment.operator]
+        : 'Mobile Money');
 
-    const metaBoxHeight = 68;
+    const metaBoxHeight = data.depositDetails ? 78 : 68;
     page.drawRectangle({
       x: marginX,
       y: y - metaBoxHeight,
@@ -331,17 +333,40 @@ export class PdfLibInvoiceGenerator implements InvoiceGeneratorPort {
       size: 10,
       color: ink,
     });
-    const refToDisplay =
-      order.latestPayment?.smsReference || order.latestPayment?.providerReference;
-    if (refToDisplay) {
-      const refText = wrapText(`Ref: ${refToDisplay}`, fontRegular, 7.5, 150);
-      page.drawText(refText[0] ?? '', {
-        x: col3X,
-        y: y - 47,
-        font: fontRegular,
-        size: 7.5,
-        color: muted,
-      });
+    if (data.depositDetails) {
+      page.drawText(
+        sanitizeForWinAnsi(`Recu sur : ${data.depositDetails.receivingPhone}`),
+        {
+          x: col3X,
+          y: y - 47,
+          font: fontRegular,
+          size: 7.5,
+          color: ink,
+        }
+      );
+      page.drawText(
+        sanitizeForWinAnsi(`Envoye par : ${data.depositDetails.sendingPhone}`),
+        {
+          x: col3X,
+          y: y - 59,
+          font: fontRegular,
+          size: 7.5,
+          color: ink,
+        }
+      );
+    } else {
+      const refToDisplay =
+        order.latestPayment?.smsReference || order.latestPayment?.providerReference;
+      if (refToDisplay) {
+        const refText = wrapText(`Ref: ${refToDisplay}`, fontRegular, 7.5, 150);
+        page.drawText(refText[0] ?? '', {
+          x: col3X,
+          y: y - 47,
+          font: fontRegular,
+          size: 7.5,
+          color: muted,
+        });
+      }
     }
 
     y -= metaBoxHeight + 18;
