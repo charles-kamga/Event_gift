@@ -1,21 +1,28 @@
 import Link from 'next/link';
-import { ArrowLeft, Gift } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 export default function NotFound() {
   return (
     <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-gold-pale text-gold">
-        <Gift className="h-8 w-8" aria-hidden="true" />
+      <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/35 bg-paper p-2 shadow-2xs">
+        <img
+          src="/brand/event-gift-emblem-transparent.png"
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-contain"
+        />
       </span>
-      <p className="eyebrow mt-6">Erreur 404</p>
-      <h1 className="mt-3 font-serif text-4xl font-semibold tracking-tight text-night">
-        Cette page n&apos;existe pas
-      </h1>
-      <p className="mt-3 max-w-md text-sm leading-relaxed text-muted">
-        Le lien est peut-être incomplet ou la page a été déplacée. Retrouvez nos cadeaux et
-        appareils depuis le catalogue.
+      <p className="mt-5 text-xs font-semibold uppercase tracking-wider text-gold-ink">
+        Page introuvable · 404
       </p>
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+      <h1 className="mt-2 font-display text-3xl font-semibold text-night sm:text-4xl">
+        Cette adresse ne correspond à aucune pièce
+      </h1>
+      <p className="mt-2.5 max-w-md text-sm leading-relaxed text-muted">
+        Le lien a peut-être expiré ou été déplacé. Retrouvez l&apos;ensemble de nos cadeaux et
+        équipements depuis le catalogue.
+      </p>
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
         <Link href="/" className="btn btn-primary btn-md">
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Retour à l&apos;accueil

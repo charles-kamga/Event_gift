@@ -1,32 +1,29 @@
 import type { Metadata, Viewport } from 'next';
-import { Cormorant_Garamond, Inter, JetBrains_Mono } from 'next/font/google';
+import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
 import { getCachedStoreSettings } from '@/modules/catalog/catalog.service';
 import { CartProvider } from '@/shared/cart/cart-context';
 import { getAppBaseUrl } from '@/shared/supabase/config';
 import './globals.css';
 
-const inter = Inter({
+const plusJakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  variable: '--font-inter',
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-sans',
   display: 'swap',
 });
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
   weight: ['500', '600', '700'],
+  style: ['normal', 'italic'],
   variable: '--font-cormorant',
-  display: 'swap',
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  variable: '--font-jetbrains-mono',
   display: 'swap',
 });
 
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
+  viewportFit: 'cover',
   themeColor: '#01255F',
 };
 
@@ -68,8 +65,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" suppressHydrationWarning className={`${inter.variable} ${cormorant.variable} ${jetbrainsMono.variable}`}>
-      <body className="min-h-screen bg-surface text-ink antialiased leading-normal">
+    <html lang="fr" className={`${plusJakarta.variable} ${cormorant.variable}`}>
+      <body className="min-h-dvh bg-surface font-ui text-ink antialiased">
         <CartProvider>{children}</CartProvider>
       </body>
     </html>
