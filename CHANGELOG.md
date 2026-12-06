@@ -3,6 +3,16 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnement respecte [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.3.0] - 2026-12-06
+
+### Ajouté
+- **Emballage & Motifs** : sélection de motif visuel par article (`ItemPackagingPicker`, `packaging-motifs.ts`, visuels dans `public/packaging/`) avec taille d'emballage imposée automatiquement selon le gabarit réel de chaque produit.
+- **Livraison dans le panier** : sélecteur Oui/Non pour la livraison dans `CartDrawer` et `CartView` avant la redirection vers WhatsApp.
+- **Reçu PDF (`/suivi/[token]`)** : saisie des frais de livraison convenus en plus des montants d'emballage par produit et des deux numéros Mobile Money pour générer le reçu PDF avec le total exact.
+
+### Migrations Supabase associées
+- `20261206000001_per_item_packaging_motif.sql` : ajout du motif d'emballage par ligne de commande et de l'option de livraison.
+
 ## [1.2.0] - 2026-12-06
 
 ### Ajouté
