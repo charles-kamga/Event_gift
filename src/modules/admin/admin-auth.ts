@@ -94,8 +94,14 @@ export function resolveClientKey(headers: Headers): string {
  * - Production : fail closed.
  */
 export async function getAdminSession(): Promise<AdminSession | null> {
-  const cookieStore = await cookies();
-  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  let token: string | undefined;
+  try {
+    const cookieStore = await cookies();
+    token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  } catch {
+    // Hors contexte de requete HTTP Next.js (ex: tests Vitest) : aucun cookie present.
+    token = undefined;
+  }
 
   if (await verifyAdminSessionToken(token)) {
     return {

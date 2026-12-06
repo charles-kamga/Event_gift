@@ -7,15 +7,14 @@ export default async function AdminOrdersPage() {
   const data = await adminService.getDashboardData();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header>
-        <p className="eyebrow">Suivi</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-night sm:text-4xl">
+        <h1 className="text-2xl font-bold tracking-tight text-night sm:text-3xl">
           Commandes
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Validez les règlements reçus, préparez les commandes et suivez chaque étape jusqu&apos;à
-          la remise.
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+          Confirmez les règlements reçus (WhatsApp ou preuve de dépôt) et suivez chaque étape
+          jusqu&apos;à la remise au client.
         </p>
       </header>
 
