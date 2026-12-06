@@ -7,12 +7,23 @@ import type { CartItem, ProductDTO } from '@/shared/types/commerce';
 const STORAGE_KEY = 'wedding_gift_cart_v2';
 const MAX_QUANTITY_PER_ITEM = 50;
 
+export interface LastOrderConfirmation {
+  orderNumber: string;
+  trackingToken: string;
+  totalXaf: number;
+  whatsappUrl: string;
+}
+
 interface CartContextValue {
   items: CartItem[];
   totalItems: number;
   estimatedSubtotalXaf: number;
   hasFragileItems: boolean;
   hydrated: boolean;
+  isDrawerOpen: boolean;
+  focusCheckoutOnOpen: boolean;
+  lastAddedAt: number;
+  lastOrderConfirmation: LastOrderConfirmation | null;
   addItem: (
     product: Pick<
       ProductDTO,
@@ -23,6 +34,9 @@ interface CartContextValue {
   updateQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
+  openDrawer: (options?: { focusCheckout?: boolean }) => void;
+  closeDrawer: () => void;
+  setLastOrderConfirmation: (confirmation: LastOrderConfirmation | null) => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -69,6 +83,11 @@ function sanitizeItems(raw: unknown): CartItem[] {
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [focusCheckoutOnOpen, setFocusCheckoutOnOpen] = useState(false);
+  const [lastAddedAt, setLastAddedAt] = useState(0);
+  const [lastOrderConfirmation, setLastOrderConfirmation] =
+    useState<LastOrderConfirmation | null>(null);
 
   useEffect(() => {
     try {
@@ -106,13 +125,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       const isFragile = Boolean(product.isFragile);
       const isWeddingGift = Boolean(product.isWeddingGift);
 
+      setLastOrderConfirmation(null);
+      setLastAddedAt(Date.now());
       setItems((prev) => {
         const existing = prev.find((i) => i.productId === product.id);
         if (existing) {
-          const nextQty = Math.min(
-            MAX_QUANTITY_PER_ITEM,
-            existing.quantity + safeQty
-          );
+          const nextQty = Math.min(MAX_QUANTITY_PER_ITEM, existing.quantity + safeQty);
           return prev.map((i) =>
             i.productId === product.id
               ? {
@@ -153,9 +171,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       if (safeQty <= 0) {
         return prev.filter((i) => i.productId !== productId);
       }
-      return prev.map((i) =>
-        i.productId === productId ? { ...i, quantity: safeQty } : i
-      );
+      return prev.map((i) => (i.productId === productId ? { ...i, quantity: safeQty } : i));
     });
   }, []);
 
@@ -165,6 +181,16 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const clearCart = useCallback(() => {
     setItems([]);
+  }, []);
+
+  const openDrawer = useCallback((options?: { focusCheckout?: boolean }) => {
+    setFocusCheckoutOnOpen(Boolean(options?.focusCheckout));
+    setIsDrawerOpen(true);
+  }, []);
+
+  const closeDrawer = useCallback(() => {
+    setIsDrawerOpen(false);
+    setFocusCheckoutOnOpen(false);
   }, []);
 
   const value = useMemo<CartContextValue>(() => {
@@ -180,12 +206,32 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       estimatedSubtotalXaf,
       hasFragileItems,
       hydrated,
+      isDrawerOpen,
+      focusCheckoutOnOpen,
+      lastAddedAt,
+      lastOrderConfirmation,
       addItem,
       updateQuantity,
       removeItem,
       clearCart,
+      openDrawer,
+      closeDrawer,
+      setLastOrderConfirmation,
     };
-  }, [items, hydrated, addItem, updateQuantity, removeItem, clearCart]);
+  }, [
+    items,
+    hydrated,
+    isDrawerOpen,
+    focusCheckoutOnOpen,
+    lastAddedAt,
+    lastOrderConfirmation,
+    addItem,
+    updateQuantity,
+    removeItem,
+    clearCart,
+    openDrawer,
+    closeDrawer,
+  ]);
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
 }

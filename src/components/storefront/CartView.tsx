@@ -2,20 +2,34 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowRight, Loader2, MessageCircle, Minus, Package, Plus, Trash2 } from 'lucide-react';
+import {
+  CheckCircle2,
+  ExternalLink,
+  Loader2,
+  MessageCircle,
+  Minus,
+  Package,
+  Plus,
+  ShieldAlert,
+  Trash2,
+} from 'lucide-react';
 import { useCart } from '@/shared/cart/cart-context';
-import { formatXAF } from '@/shared/domain/money-xaf';
+import { PriceDisplay } from './PriceDisplay';
 
 export function CartView() {
   const {
     items,
     totalItems,
     estimatedSubtotalXaf,
+    hasFragileItems,
     hydrated,
+    lastOrderConfirmation,
     updateQuantity,
     removeItem,
     clearCart,
+    setLastOrderConfirmation,
   } = useCart();
+
   const [customerName, setCustomerName] = useState('');
   const [customerNote, setCustomerNote] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +44,7 @@ export function CartView() {
       return;
     }
     if (customerName.trim().length < 2) {
-      setError('Veuillez indiquer votre nom complet.');
+      setError('Veuillez indiquer votre nom complet (au moins 2 caractères).');
       return;
     }
 
@@ -51,16 +65,27 @@ export function CartView() {
       });
 
       const payload = (await response.json()) as {
+        trackingToken?: string;
+        order?: { orderNumber: string; totalXaf: number };
         whatsappUrl?: string;
         error?: string;
       };
 
-      if (!response.ok || !payload.whatsappUrl) {
+      if (!response.ok || !payload.whatsappUrl || !payload.order || !payload.trackingToken) {
         setError(payload.error ?? 'Impossible de préparer la commande. Réessayez.');
         return;
       }
 
-      window.location.href = payload.whatsappUrl;
+      clearCart();
+      setLastOrderConfirmation({
+        orderNumber: payload.order.orderNumber,
+        trackingToken: payload.trackingToken,
+        totalXaf: payload.order.totalXaf,
+        whatsappUrl: payload.whatsappUrl,
+      });
+      setCustomerNote('');
+
+      window.open(payload.whatsappUrl, '_blank', 'noopener,noreferrer');
     } catch {
       setError('Connexion impossible. Vérifiez votre réseau et réessayez.');
     } finally {
@@ -70,40 +95,86 @@ export function CartView() {
 
   if (!hydrated) {
     return (
-      <div className="grid gap-8 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-4">
-          <div className="h-28 animate-pulse rounded-2xl bg-line/40" />
-          <div className="h-28 animate-pulse rounded-2xl bg-line/40" />
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        <div className="space-y-3">
+          <div className="h-28 animate-pulse rounded-2xl bg-line/50" />
+          <div className="h-28 animate-pulse rounded-2xl bg-line/50" />
         </div>
-        <div className="h-72 animate-pulse rounded-2xl bg-line/40" />
+        <div className="h-72 animate-pulse rounded-2xl bg-line/50" />
+      </div>
+    );
+  }
+
+  if (items.length === 0 && lastOrderConfirmation) {
+    return (
+      <div className="mx-auto max-w-lg">
+        <div className="card-elevated p-6 text-center sm:p-8">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success text-white confirm-pulse">
+            <CheckCircle2 className="h-7 w-7" aria-hidden="true" />
+          </span>
+          <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-success">
+            Demande enregistrée
+          </p>
+          <h2 className="mt-1 font-display text-3xl font-semibold text-night">
+            {lastOrderConfirmation.orderNumber}
+          </h2>
+          <p className="mt-2">
+            <PriceDisplay amountXaf={lastOrderConfirmation.totalXaf} size="lg" />
+          </p>
+          <p className="mt-3 text-sm leading-relaxed text-muted">
+            Votre sélection a été préparée. Finalisez l&apos;emballage cadeau, l&apos;adresse de
+            livraison et le règlement Mobile Money avec notre équipe sur WhatsApp.
+          </p>
+
+          <div className="mt-6 space-y-2.5">
+            <a
+              href={lastOrderConfirmation.whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn btn-whatsapp btn-lg w-full"
+            >
+              <MessageCircle className="h-5 w-5" aria-hidden="true" />
+              Ouvrir la discussion WhatsApp
+            </a>
+
+            <Link
+              href={`/suivi/${lastOrderConfirmation.trackingToken}`}
+              className="btn btn-outline btn-md w-full"
+            >
+              <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              Suivre l&apos;état de ma commande
+            </Link>
+          </div>
+        </div>
       </div>
     );
   }
 
   if (items.length === 0) {
     return (
-      <div className="mx-auto max-w-md py-16 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-night/5 text-night">
-          <Package className="h-8 w-8" aria-hidden="true" />
-        </div>
-        <h2 className="mt-6 font-display text-2xl font-semibold text-ink">Votre sélection est vide</h2>
+      <div className="card mx-auto max-w-md p-10 text-center sm:p-12">
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-surface-warm text-night">
+          <Package className="h-7 w-7" aria-hidden="true" />
+        </span>
+        <h2 className="mt-5 font-display text-2xl font-semibold text-ink">
+          Votre sélection est vide
+        </h2>
         <p className="mt-2 text-sm text-muted">
-          Parcourez le catalogue et ajoutez les cadeaux qui vous plaisent.
+          Explorez le catalogue et ajoutez les pièces que vous souhaitez offrir ou commander.
         </p>
         <Link href="/catalogue" className="btn btn-primary btn-md mt-6">
-          Voir le catalogue
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          Parcourir le catalogue
         </Link>
       </div>
     );
   }
 
   return (
-    <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+    <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px] lg:gap-8">
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted">
-            {totalItems} article{totalItems > 1 ? 's' : ''} dans votre panier
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium text-muted">
+            {totalItems} article{totalItems > 1 ? 's' : ''} sélectionné{totalItems > 1 ? 's' : ''}
           </p>
           <button
             type="button"
@@ -111,14 +182,27 @@ export function CartView() {
             className="btn btn-ghost btn-sm text-error hover:bg-error-soft"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
-            Vider
+            Tout retirer
           </button>
         </div>
 
-        <div className="space-y-3">
+        {hasFragileItems && (
+          <div className="alert alert-warning">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>
+              Votre sélection contient au moins un article fragile : retrait gratuit ou livraison
+              à Yaoundé uniquement.
+            </span>
+          </div>
+        )}
+
+        <ul className="space-y-3">
           {items.map((item) => (
-            <article key={item.productId} className="card flex gap-4 p-4">
-              <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface">
+            <li key={item.productId} className="card flex gap-3.5 p-3.5 sm:gap-4 sm:p-4">
+              <Link
+                href={`/produit/${item.slug}`}
+                className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-warm sm:h-24 sm:w-24"
+              >
                 {item.imagePath ? (
                   <img
                     src={item.imagePath}
@@ -131,25 +215,32 @@ export function CartView() {
                     <Package className="h-8 w-8" aria-hidden="true" />
                   </div>
                 )}
-              </div>
+              </Link>
 
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <Link
                       href={`/produit/${item.slug}`}
-                      className="line-clamp-2 font-medium text-ink transition-colors hover:text-night"
+                      className="line-clamp-2 text-sm font-semibold text-ink hover:text-night sm:text-base"
                     >
                       {item.name}
                     </Link>
-                    <p className="mt-0.5 text-sm text-muted">
-                      {formatXAF(item.unitPriceXaf)} / unité
+                    <p className="mt-0.5 text-xs text-muted">
+                      <PriceDisplay
+                        amountXaf={item.unitPriceXaf}
+                        size="sm"
+                        tone="ink"
+                        className="text-xs font-medium text-muted"
+                      />{' '}
+                      / unité
                     </p>
                   </div>
+
                   <button
                     type="button"
                     onClick={() => removeItem(item.productId)}
-                    className="btn btn-ghost h-8 w-8 shrink-0 px-0 text-muted hover:text-error"
+                    className="inline-flex h-11 w-11 -mr-2 -mt-2 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-error-soft hover:text-error"
                     aria-label={`Retirer ${item.name}`}
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
@@ -157,49 +248,50 @@ export function CartView() {
                 </div>
 
                 <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center rounded-full border border-line">
+                  <div className="inline-flex items-center rounded-full border border-line-strong bg-surface">
                     <button
                       type="button"
                       onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                      className="btn btn-ghost h-9 w-9 rounded-full px-0"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-night/5"
                       aria-label={`Diminuer la quantité de ${item.name}`}
                     >
                       <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
-                    <span className="w-8 text-center text-sm font-semibold tabular-nums">
+                    <span className="min-w-8 text-center text-sm font-bold tabular-nums">
                       {item.quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      className="btn btn-ghost h-9 w-9 rounded-full px-0"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-night/5"
                       aria-label={`Augmenter la quantité de ${item.name}`}
                     >
                       <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
-                  <p className="price price-lg">
-                    {formatXAF(item.unitPriceXaf * item.quantity)}
-                  </p>
+
+                  <PriceDisplay amountXaf={item.unitPriceXaf * item.quantity} size="md" />
                 </div>
               </div>
-            </article>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
-      <aside className="card-elevated p-6 lg:sticky lg:top-24">
-        <h2 className="font-display text-2xl font-semibold text-ink">Récapitulatif</h2>
-        <div className="mt-4 flex items-baseline justify-between border-b border-line pb-4">
+      <aside className="card-elevated p-5 sm:p-6 lg:sticky lg:top-22">
+        <h2 className="font-display text-2xl font-semibold text-night">Finaliser ma commande</h2>
+
+        <div className="mt-3 flex items-baseline justify-between gap-2 border-b border-line pb-3.5">
           <span className="text-sm text-muted">Sous-total articles</span>
-          <span className="price price-xl">{formatXAF(estimatedSubtotalXaf)}</span>
+          <PriceDisplay amountXaf={estimatedSubtotalXaf} size="lg" />
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-muted">
-          Hors emballage cadeau et livraison. Le règlement et les options se finalisent sur
-          WhatsApp avec notre équipe.
+
+        <p className="mt-2.5 text-xs leading-relaxed text-muted">
+          L&apos;emballage cadeau, la zone de livraison et le règlement Orange Money / MTN MoMo se
+          confirment directement avec l&apos;équipe sur WhatsApp.
         </p>
 
-        <form onSubmit={handleCheckout} className="mt-6 space-y-4">
+        <form onSubmit={handleCheckout} className="mt-5 space-y-4">
           <div>
             <label htmlFor="customer-name" className="label">
               Votre nom complet
@@ -208,6 +300,8 @@ export function CartView() {
               id="customer-name"
               type="text"
               required
+              minLength={2}
+              maxLength={120}
               value={customerName}
               onChange={(event) => setCustomerName(event.target.value)}
               placeholder="Ex. Marie Ngono"
@@ -217,20 +311,21 @@ export function CartView() {
 
           <div>
             <label htmlFor="customer-note" className="label">
-              Note (optionnel)
+              Précisions <span className="font-normal text-muted">(optionnel)</span>
             </label>
             <textarea
               id="customer-note"
               rows={3}
+              maxLength={500}
               value={customerNote}
               onChange={(event) => setCustomerNote(event.target.value)}
-              placeholder="Occasion, message à graver, préférence de livraison…"
+              placeholder="Occasion, message pour la carte de vœux, quartier de livraison…"
               className="field resize-none"
             />
           </div>
 
           {error && (
-            <p role="alert" className="alert alert-error">
+            <p role="alert" className="alert alert-error text-xs">
               {error}
             </p>
           )}
@@ -238,26 +333,23 @@ export function CartView() {
           <button
             type="submit"
             disabled={isSubmitting}
-            className="btn btn-terracotta btn-md w-full"
+            className="btn btn-whatsapp btn-lg w-full"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
                 Préparation…
               </>
             ) : (
               <>
-                <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
                 Finaliser sur WhatsApp
               </>
             )}
           </button>
         </form>
 
-        <Link
-          href="/catalogue"
-          className="btn btn-outline btn-sm mt-3 w-full"
-        >
+        <Link href="/catalogue" className="btn btn-outline btn-md mt-3 w-full">
           Continuer mes achats
         </Link>
       </aside>

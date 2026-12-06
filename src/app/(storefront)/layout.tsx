@@ -1,3 +1,5 @@
+import { CartDrawer } from '@/components/storefront/CartDrawer';
+import { MobileCartBar } from '@/components/storefront/MobileCartBar';
 import { SiteFooter } from '@/components/storefront/SiteFooter';
 import { SiteHeader } from '@/components/storefront/SiteHeader';
 import { getCachedStoreSettings } from '@/modules/catalog/catalog.service';
@@ -10,7 +12,7 @@ export default async function StorefrontLayout({
   const settings = await getCachedStoreSettings();
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-dvh flex-col">
       <SiteHeader
         storeName={settings.storeName}
         whatsappPhone={settings.whatsappPhone}
@@ -18,6 +20,8 @@ export default async function StorefrontLayout({
       />
       <main className="flex-1">{children}</main>
       <SiteFooter settings={settings} />
+      <MobileCartBar />
+      <CartDrawer />
     </div>
   );
 }
