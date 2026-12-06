@@ -9,9 +9,14 @@ import { signInAdminAction } from '@/modules/admin/admin.actions';
 interface AdminLoginFormProps {
   storeName: string;
   passwordConfigured: boolean;
+  nextPath?: string;
 }
 
-export function AdminLoginForm({ storeName, passwordConfigured }: AdminLoginFormProps) {
+export function AdminLoginForm({
+  storeName,
+  passwordConfigured,
+  nextPath = '/admin',
+}: AdminLoginFormProps) {
   const router = useRouter();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -31,7 +36,9 @@ export function AdminLoginForm({ storeName, passwordConfigured }: AdminLoginForm
         setError(result.error);
         return;
       }
-      router.replace('/admin');
+      const target =
+        nextPath.startsWith('/') && !nextPath.startsWith('//') ? nextPath : '/admin';
+      router.replace(target);
       router.refresh();
     } catch {
       setError('Impossible de joindre le service d’authentification. Réessayez.');

@@ -10,13 +10,28 @@ export const metadata: Metadata = {
   title: 'Connexion administrateur',
 };
 
-export default async function AdminLoginPage() {
-  const settings = await commerceRepo.getStoreSettings();
+interface AdminLoginPageProps {
+  searchParams: Promise<{ next?: string }>;
+}
+
+function sanitizeNextPath(raw: string | undefined): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) {
+    return '/admin';
+  }
+  return raw;
+}
+
+export default async function AdminLoginPage({ searchParams }: AdminLoginPageProps) {
+  const [{ next }, settings] = await Promise.all([
+    searchParams,
+    commerceRepo.getStoreSettings(),
+  ]);
 
   return (
     <AdminLoginForm
       storeName={settings.storeName}
       passwordConfigured={isAdminPasswordConfigured()}
+      nextPath={sanitizeNextPath(next)}
     />
   );
 }
