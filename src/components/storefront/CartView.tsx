@@ -287,8 +287,9 @@ export function CartView() {
         </div>
 
         <p className="mt-2.5 text-xs leading-relaxed text-muted">
-          L&apos;emballage cadeau, la zone de livraison et le règlement Orange Money / MTN MoMo se
-          confirment directement avec l&apos;équipe sur WhatsApp.
+          Aucun paiement ne s&apos;effectue sur le site. Après validation de votre sélection,
+          l&apos;emballage cadeau, la livraison et le dépôt se confirment uniquement après échange
+          avec notre service client sur WhatsApp.
         </p>
 
         <form onSubmit={handleCheckout} className="mt-5 space-y-4">

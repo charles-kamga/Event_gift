@@ -52,3 +52,19 @@ export class PhoneNumberCM {
     return `+237 ${d.slice(0, 3)} ${d.slice(3, 5)} ${d.slice(5, 7)} ${d.slice(7, 9)}`;
   }
 }
+
+/**
+ * Retourne le numéro WhatsApp du service client depuis la variable d'environnement
+ * `WHATSAPP_PHONE` (normalisé en E.164 si numéro camerounais valide), sinon `fallback`.
+ */
+export function resolveWhatsAppPhoneFromEnv(fallback: string): string {
+  const raw = process.env.WHATSAPP_PHONE?.trim();
+  if (!raw) {
+    return fallback;
+  }
+  try {
+    return PhoneNumberCM.parse(raw).e164;
+  } catch {
+    return raw;
+  }
+}

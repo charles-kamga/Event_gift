@@ -12,7 +12,7 @@ import {
   computeOrderPackagingFeeXaf,
   getPackagingUnitPriceForTier,
 } from '@/shared/domain/packaging-matrix';
-import { PhoneNumberCM } from '@/shared/domain/phone-cm';
+import { PhoneNumberCM, resolveWhatsAppPhoneFromEnv } from '@/shared/domain/phone-cm';
 
 describe('Domaine financier MoneyXAF (RG-02)', () => {
   it('accepte les entiers positifs ou nuls et calcule exactement en XAF', () => {
@@ -198,5 +198,27 @@ describe('Recherche catalogue (multi-mots + pertinence + fuzzy)', () => {
   it('accent-insensible : recherche normalisee', () => {
     const res = searchInProducts([blender, tv], 'electromenager');
     expect(res.map((p) => p.id)).toEqual(['p1']);
+  });
+});
+
+describe('Override WhatsApp via WHATSAPP_PHONE (.env)', () => {
+  it('utilise WHATSAPP_PHONE normalise en E.164 si defini, sinon le fallback', () => {
+    const prev = process.env.WHATSAPP_PHONE;
+    try {
+      delete process.env.WHATSAPP_PHONE;
+      expect(resolveWhatsAppPhoneFromEnv('+237656834958')).toBe('+237656834958');
+
+      process.env.WHATSAPP_PHONE = '699 11 22 33';
+      expect(resolveWhatsAppPhoneFromEnv('+237656834958')).toBe('+237699112233');
+
+      process.env.WHATSAPP_PHONE = '   ';
+      expect(resolveWhatsAppPhoneFromEnv('+237656834958')).toBe('+237656834958');
+    } finally {
+      if (prev === undefined) {
+        delete process.env.WHATSAPP_PHONE;
+      } else {
+        process.env.WHATSAPP_PHONE = prev;
+      }
+    }
   });
 });

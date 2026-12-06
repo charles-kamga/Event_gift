@@ -267,7 +267,7 @@ export function SiteHeader({ storeName, whatsappPhone }: SiteHeaderProps) {
               </div>
 
               <p className="border-t border-line pt-3 text-xs text-muted pb-safe">
-                Yaoundé, Cameroun · Orange Money &amp; MTN MoMo
+                Yaoundé, Cameroun · Commande &amp; suivi via WhatsApp
               </p>
             </nav>
           </div>,

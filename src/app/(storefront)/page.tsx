@@ -311,7 +311,7 @@ export default async function HomePage() {
                 Écrire à l&apos;équipe sur WhatsApp
               </a>
               <p className="text-center text-xs text-white/60">
-                Règlement Orange Money &amp; MTN MoMo
+                Aucun paiement sur le site · Dépôt confirmé sur WhatsApp
               </p>
             </div>
           </div>

@@ -17,6 +17,7 @@ import {
   type PackagingQuality,
   type ProductSizeTier,
 } from '@/shared/domain/packaging-matrix';
+import { resolveWhatsAppPhoneFromEnv } from '@/shared/domain/phone-cm';
 import {
   assertLocalFallbackAllowed,
   isStrictProductionRuntime,
@@ -343,19 +344,26 @@ export const commerceRepo = {
   },
 
   async getStoreSettings(): Promise<StoreSettingsDTO> {
+    let settings: StoreSettingsDTO;
     if (!isSupabaseConfigured()) {
       assertLocalFallbackAllowed('getStoreSettings');
-      return localStore.getStoreSettings();
-    }
-    const client = createSupabasePublicClient();
-    const { data, error } = await client.from('store_settings').select('*').eq('id', 1).single();
-    if (error || !data) {
-      if (isStrictProductionRuntime()) {
-        throw new Error('Paramètres boutique introuvables en base Supabase.');
+      settings = localStore.getStoreSettings();
+    } else {
+      const client = createSupabasePublicClient();
+      const { data, error } = await client.from('store_settings').select('*').eq('id', 1).single();
+      if (error || !data) {
+        if (isStrictProductionRuntime()) {
+          throw new Error('Paramètres boutique introuvables en base Supabase.');
+        }
+        settings = localStore.getStoreSettings();
+      } else {
+        settings = mapStoreSettingsRow(data as Record<string, unknown>);
       }
-      return localStore.getStoreSettings();
     }
-    return mapStoreSettingsRow(data as Record<string, unknown>);
+    return {
+      ...settings,
+      whatsappPhone: resolveWhatsAppPhoneFromEnv(settings.whatsappPhone),
+    };
   },
 
   async updateStoreSettings(

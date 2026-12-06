@@ -2,6 +2,7 @@ import 'server-only';
 import { unstable_cache } from 'next/cache';
 import { CATALOG_CACHE_TAG } from '@/shared/cache/tags';
 import { commerceRepo } from '@/shared/data/repository';
+import { resolveWhatsAppPhoneFromEnv } from '@/shared/domain/phone-cm';
 import { searchInProducts } from '@/shared/domain/product-search';
 import type {
   CategoryDTO,
@@ -48,11 +49,19 @@ function createCatalogCache<Args extends unknown[], Result>(
   };
 }
 
-export const getCachedStoreSettings: () => Promise<StoreSettingsDTO> =
+const getCachedStoreSettingsBase: () => Promise<StoreSettingsDTO> =
   createCatalogCache(
     async () => commerceRepo.getStoreSettings(),
     ['catalog:store-settings']
   );
+
+export async function getCachedStoreSettings(): Promise<StoreSettingsDTO> {
+  const settings = await getCachedStoreSettingsBase();
+  return {
+    ...settings,
+    whatsappPhone: resolveWhatsAppPhoneFromEnv(settings.whatsappPhone),
+  };
+}
 
 export const getCachedCategories: () => Promise<CategoryDTO[]> =
   createCatalogCache(

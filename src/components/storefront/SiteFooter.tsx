@@ -72,7 +72,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
             <li>Tarifs affichés en FCFA entiers</li>
             <li>Emballage cadeau Standard ou Prestige + carte</li>
             <li>Retrait ou livraison à {settings.city} &amp; expédition Cameroun</li>
-            <li>Règlement Orange Money &amp; MTN Mobile Money</li>
+            <li>Confirmation &amp; règlement uniquement après échange sur WhatsApp</li>
           </ul>
         </div>
 
