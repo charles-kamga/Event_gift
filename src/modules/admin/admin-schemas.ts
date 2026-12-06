@@ -151,7 +151,9 @@ export const createProductSchema = z.object({
     .min(5, 'Ajoutez une description courte (au moins 5 caractères).')
     .max(2000, 'La description ne doit pas dépasser 2000 caractères.'),
   unitPriceXaf: xafIntegerSchema,
-  sizeTier: z.enum(PRODUCT_SIZE_TIERS).default('MEDIUM'),
+  sizeTier: z.enum(PRODUCT_SIZE_TIERS, {
+    errorMap: () => ({ message: 'Veuillez préciser la taille du produit.' }),
+  }),
   isFragile: z.boolean().default(false),
   imagePath: optionalImagePathSchema,
   isWeddingGift: z.boolean().default(false),

@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useState } from 'react';
 import {
   CheckCircle2,
-  ExternalLink,
   Loader2,
   MessageCircle,
   Minus,
@@ -13,7 +12,7 @@ import {
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
-import { useCart } from '@/shared/cart/cart-context';
+import { generateClientIdempotencyKey, useCart } from '@/shared/cart/cart-context';
 import { ItemPackagingPicker } from './ItemPackagingPicker';
 import { PriceDisplay } from './PriceDisplay';
 
@@ -69,26 +68,24 @@ export function CartView() {
           customerName: customerName.trim(),
           customerNote: customerNote.trim() || null,
           wantsDelivery,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: generateClientIdempotencyKey(),
         }),
       });
 
-      const payload = (await response.json()) as {
-        trackingToken?: string;
+      const payload = (await response.json().catch(() => null)) as {
         order?: { orderNumber: string; totalXaf: number };
         whatsappUrl?: string;
         error?: string;
-      };
+      } | null;
 
-      if (!response.ok || !payload.whatsappUrl || !payload.order || !payload.trackingToken) {
-        setError(payload.error ?? 'Impossible de préparer la commande. Réessayez.');
+      if (!response.ok || !payload?.whatsappUrl || !payload.order) {
+        setError(payload?.error ?? 'Impossible de préparer la commande. Réessayez.');
         return;
       }
 
       clearCart();
       setLastOrderConfirmation({
         orderNumber: payload.order.orderNumber,
-        trackingToken: payload.trackingToken,
         totalXaf: payload.order.totalXaf,
         whatsappUrl: payload.whatsappUrl,
       });
@@ -146,12 +143,8 @@ export function CartView() {
               Ouvrir la discussion WhatsApp
             </a>
 
-            <Link
-              href={`/suivi/${lastOrderConfirmation.trackingToken}`}
-              className="btn btn-outline btn-md w-full"
-            >
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              Suivre l&apos;état de ma commande
+            <Link href="/catalogue" className="btn btn-outline btn-md w-full">
+              Continuer mes achats
             </Link>
           </div>
         </div>
@@ -314,7 +307,7 @@ export function CartView() {
         <form onSubmit={handleCheckout} className="mt-5 space-y-4">
           <div>
             <label htmlFor="customer-name" className="label">
-              Votre nom complet
+              Votre nom <span className="font-normal text-muted">(à mettre sur le reçu de paiement)</span>
             </label>
             <input
               id="customer-name"

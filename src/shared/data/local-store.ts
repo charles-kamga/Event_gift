@@ -66,6 +66,27 @@ export interface StoredPaymentRecord extends PaymentSummaryDTO {
   updatedAt: string;
 }
 
+export interface StoredAdminSessionRecord {
+  id: string;
+  tokenHash: string;
+  actorRole: 'owner';
+  label: string;
+  userAgent: string | null;
+  ipHint: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  revokedAt: string | null;
+}
+
+export interface StoredAdminLoginAttempt {
+  clientKey: string;
+  failureCount: number;
+  firstFailedAt: string;
+  lockedUntil: string | null;
+  updatedAt: string;
+}
+
 interface LocalDatabaseState {
   storeSettings: StoreSettingsDTO;
   categories: CategoryDTO[];
@@ -76,6 +97,8 @@ interface LocalDatabaseState {
   orderItems: OrderItemDTO[];
   payments: StoredPaymentRecord[];
   invoices: InvoiceDTO[];
+  adminSessions: StoredAdminSessionRecord[];
+  adminLoginAttempts: StoredAdminLoginAttempt[];
   orderSequence: number;
   invoiceSequence: number;
 }
@@ -93,6 +116,8 @@ function createInitialState(): LocalDatabaseState {
     orderItems: [],
     payments: [],
     invoices: [],
+    adminSessions: [],
+    adminLoginAttempts: [],
     orderSequence: 0,
     invoiceSequence: 0,
   };
@@ -177,6 +202,8 @@ function loadState(): LocalDatabaseState {
         const raw = fs.readFileSync(DATA_FILE_PATH, 'utf8');
         const parsed = JSON.parse(raw) as LocalDatabaseState;
         if (parsed && parsed.storeSettings && Array.isArray(parsed.products)) {
+          if (!Array.isArray(parsed.adminSessions)) parsed.adminSessions = [];
+          if (!Array.isArray(parsed.adminLoginAttempts)) parsed.adminLoginAttempts = [];
           if (migrateLegacyEventGiftDefaults(parsed)) {
             persistState(parsed);
           }
@@ -1003,7 +1030,7 @@ export const localStore = {
     return buildAdminOrder(state, order);
   },
 
-  expireStalePendingOrders(ttlMinutes = 30): number {
+  expireStalePendingOrders(ttlMinutes = 1440): number {
     const state = loadState();
     const cutoffMs = Date.now() - Math.max(ttlMinutes, 5) * 60_000;
     const now = new Date().toISOString();
@@ -1032,5 +1059,115 @@ export const localStore = {
       persistState(state);
     }
     return expired;
+  },
+
+  createAdminSession(input: {
+    id: string;
+    tokenHash: string;
+    label: string;
+    userAgent: string | null;
+    ipHint: string | null;
+    expiresAt: string;
+  }): StoredAdminSessionRecord {
+    const state = loadState();
+    const now = new Date().toISOString();
+    const record: StoredAdminSessionRecord = {
+      id: input.id,
+      tokenHash: input.tokenHash,
+      actorRole: 'owner',
+      label: input.label,
+      userAgent: input.userAgent,
+      ipHint: input.ipHint,
+      createdAt: now,
+      lastSeenAt: now,
+      expiresAt: input.expiresAt,
+      revokedAt: null,
+    };
+    state.adminSessions.push(record);
+    persistState(state);
+    return { ...record };
+  },
+
+  findActiveAdminSessionByTokenHash(
+    tokenHash: string,
+    nowMs = Date.now()
+  ): StoredAdminSessionRecord | null {
+    const state = loadState();
+    const found = state.adminSessions.find(
+      (s) =>
+        s.tokenHash === tokenHash &&
+        s.revokedAt === null &&
+        Date.parse(s.expiresAt) > nowMs
+    );
+    return found ? { ...found } : null;
+  },
+
+  touchAdminSession(id: string, newExpiresAt: string, nowIso = new Date().toISOString()): void {
+    const state = loadState();
+    const found = state.adminSessions.find((s) => s.id === id && s.revokedAt === null);
+    if (!found) return;
+    found.lastSeenAt = nowIso;
+    found.expiresAt = newExpiresAt;
+    persistState(state);
+  },
+
+  revokeAdminSessionById(id: string): void {
+    const state = loadState();
+    const found = state.adminSessions.find((s) => s.id === id);
+    if (!found || found.revokedAt !== null) return;
+    found.revokedAt = new Date().toISOString();
+    persistState(state);
+  },
+
+  revokeAllOtherAdminSessions(exceptId: string): number {
+    const state = loadState();
+    const now = new Date().toISOString();
+    let count = 0;
+    for (const s of state.adminSessions) {
+      if (s.id !== exceptId && s.revokedAt === null) {
+        s.revokedAt = now;
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      persistState(state);
+    }
+    return count;
+  },
+
+  listActiveAdminSessions(nowMs = Date.now()): StoredAdminSessionRecord[] {
+    const state = loadState();
+    return state.adminSessions
+      .filter((s) => s.revokedAt === null && Date.parse(s.expiresAt) > nowMs)
+      .sort((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt))
+      .map((s) => ({ ...s }));
+  },
+
+  getAdminLoginAttempt(clientKey: string): StoredAdminLoginAttempt | null {
+    const state = loadState();
+    const found = state.adminLoginAttempts.find((a) => a.clientKey === clientKey);
+    return found ? { ...found } : null;
+  },
+
+  upsertAdminLoginAttempt(input: StoredAdminLoginAttempt): void {
+    const state = loadState();
+    const idx = state.adminLoginAttempts.findIndex((a) => a.clientKey === input.clientKey);
+    if (idx === -1) {
+      state.adminLoginAttempts.push({ ...input });
+    } else {
+      state.adminLoginAttempts[idx] = { ...input };
+    }
+    persistState(state);
+  },
+
+  clearAdminLoginAttempt(clientKey: string): void {
+    const state = loadState();
+    const before = state.adminLoginAttempts.length;
+    state.adminLoginAttempts = state.adminLoginAttempts.filter(
+      (a) => a.clientKey !== clientKey
+    );
+    if (state.adminLoginAttempts.length !== before) {
+      persistState(state);
+    }
   },
 };

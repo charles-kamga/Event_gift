@@ -2,6 +2,8 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   localStore,
+  type StoredAdminLoginAttempt,
+  type StoredAdminSessionRecord,
   type StoredPaymentRecord,
 } from '@/shared/data/local-store';
 import { MoneyXAF } from '@/shared/domain/money-xaf';
@@ -265,11 +267,12 @@ function mapOrderToAdmin(
   };
 }
 
-async function getPrivilegedClient(scope: RepoClientScope): Promise<SupabaseClient> {
-  if (scope === 'owner-ssr') {
-    return createSupabaseServerClient();
+async function getPrivilegedClient(_scope: RepoClientScope): Promise<SupabaseClient> {
+  if (isSupabaseServiceConfigured()) {
+    return createSupabaseServiceClient();
   }
-  return createSupabaseServiceClient();
+  assertLocalFallbackAllowed('supabase-service-client');
+  return createSupabaseServerClient();
 }
 
 async function fetchSupabaseOrderRelations(
@@ -1357,7 +1360,7 @@ export const commerceRepo = {
     return refreshed;
   },
 
-  async expireStalePendingOrders(ttlMinutes = 30): Promise<number> {
+  async expireStalePendingOrders(ttlMinutes = 1440): Promise<number> {
     if (!isSupabaseServiceConfigured()) {
       assertLocalFallbackAllowed('expireStalePendingOrders');
       return localStore.expireStalePendingOrders(ttlMinutes);
@@ -1369,4 +1372,190 @@ export const commerceRepo = {
     if (error) throw new Error(error.message);
     return Number(data ?? 0);
   },
+
+  async createAdminSession(input: {
+    id: string;
+    tokenHash: string;
+    label: string;
+    userAgent: string | null;
+    ipHint: string | null;
+    expiresAt: string;
+  }): Promise<StoredAdminSessionRecord> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('createAdminSession');
+      return localStore.createAdminSession(input);
+    }
+    const client = createSupabaseServiceClient();
+    const { data, error } = await client
+      .from('admin_sessions')
+      .insert({
+        id: input.id,
+        token_hash: input.tokenHash,
+        actor_role: 'owner',
+        label: input.label,
+        user_agent: input.userAgent,
+        ip_hint: input.ipHint,
+        expires_at: input.expiresAt,
+      })
+      .select('*')
+      .single();
+    if (error || !data) {
+      throw new Error(error?.message ?? 'Impossible de créer la session administrateur.');
+    }
+    return mapAdminSessionRow(data as Record<string, unknown>);
+  },
+
+  async findActiveAdminSessionByTokenHash(
+    tokenHash: string,
+    nowMs = Date.now()
+  ): Promise<StoredAdminSessionRecord | null> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('findActiveAdminSessionByTokenHash');
+      return localStore.findActiveAdminSessionByTokenHash(tokenHash, nowMs);
+    }
+    const client = createSupabaseServiceClient();
+    const nowIso = new Date(nowMs).toISOString();
+    const { data, error } = await client
+      .from('admin_sessions')
+      .select('*')
+      .eq('token_hash', tokenHash)
+      .is('revoked_at', null)
+      .gt('expires_at', nowIso)
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapAdminSessionRow(data as Record<string, unknown>);
+  },
+
+  async touchAdminSession(id: string, newExpiresAt: string): Promise<void> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('touchAdminSession');
+      localStore.touchAdminSession(id, newExpiresAt);
+      return;
+    }
+    const client = createSupabaseServiceClient();
+    await client
+      .from('admin_sessions')
+      .update({
+        last_seen_at: new Date().toISOString(),
+        expires_at: newExpiresAt,
+      })
+      .eq('id', id)
+      .is('revoked_at', null);
+  },
+
+  async revokeAdminSessionById(id: string): Promise<void> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('revokeAdminSessionById');
+      localStore.revokeAdminSessionById(id);
+      return;
+    }
+    const client = createSupabaseServiceClient();
+    await client
+      .from('admin_sessions')
+      .update({ revoked_at: new Date().toISOString() })
+      .eq('id', id)
+      .is('revoked_at', null);
+  },
+
+  async revokeAllOtherAdminSessions(exceptId: string): Promise<number> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('revokeAllOtherAdminSessions');
+      return localStore.revokeAllOtherAdminSessions(exceptId);
+    }
+    const client = createSupabaseServiceClient();
+    const { data, error } = await client
+      .from('admin_sessions')
+      .update({ revoked_at: new Date().toISOString() })
+      .neq('id', exceptId)
+      .is('revoked_at', null)
+      .select('id');
+    if (error) throw new Error(error.message);
+    return Array.isArray(data) ? data.length : 0;
+  },
+
+  async listActiveAdminSessions(nowMs = Date.now()): Promise<StoredAdminSessionRecord[]> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('listActiveAdminSessions');
+      return localStore.listActiveAdminSessions(nowMs);
+    }
+    const client = createSupabaseServiceClient();
+    const nowIso = new Date(nowMs).toISOString();
+    const { data, error } = await client
+      .from('admin_sessions')
+      .select('*')
+      .is('revoked_at', null)
+      .gt('expires_at', nowIso)
+      .order('last_seen_at', { ascending: false });
+    if (error) throw new Error(error.message);
+    return ((data ?? []) as Record<string, unknown>[]).map(mapAdminSessionRow);
+  },
+
+  async getAdminLoginAttempt(clientKey: string): Promise<StoredAdminLoginAttempt | null> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('getAdminLoginAttempt');
+      return localStore.getAdminLoginAttempt(clientKey);
+    }
+    const client = createSupabaseServiceClient();
+    const { data, error } = await client
+      .from('admin_login_attempts')
+      .select('*')
+      .eq('client_key', clientKey)
+      .maybeSingle();
+    if (error || !data) return null;
+    return mapAdminLoginAttemptRow(data as Record<string, unknown>);
+  },
+
+  async upsertAdminLoginAttempt(input: StoredAdminLoginAttempt): Promise<void> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('upsertAdminLoginAttempt');
+      localStore.upsertAdminLoginAttempt(input);
+      return;
+    }
+    const client = createSupabaseServiceClient();
+    await client.from('admin_login_attempts').upsert(
+      {
+        client_key: input.clientKey,
+        failure_count: input.failureCount,
+        first_failed_at: input.firstFailedAt,
+        locked_until: input.lockedUntil,
+        updated_at: input.updatedAt,
+      },
+      { onConflict: 'client_key' }
+    );
+  },
+
+  async clearAdminLoginAttempt(clientKey: string): Promise<void> {
+    if (!isSupabaseServiceConfigured()) {
+      assertLocalFallbackAllowed('clearAdminLoginAttempt');
+      localStore.clearAdminLoginAttempt(clientKey);
+      return;
+    }
+    const client = createSupabaseServiceClient();
+    await client.from('admin_login_attempts').delete().eq('client_key', clientKey);
+  },
 };
+
+function mapAdminSessionRow(row: Record<string, unknown>): StoredAdminSessionRecord {
+  return {
+    id: String(row.id),
+    tokenHash: String(row.token_hash),
+    actorRole: 'owner',
+    label: String(row.label ?? 'Appareil administrateur'),
+    userAgent: row.user_agent ? String(row.user_agent) : null,
+    ipHint: row.ip_hint ? String(row.ip_hint) : null,
+    createdAt: String(row.created_at),
+    lastSeenAt: String(row.last_seen_at),
+    expiresAt: String(row.expires_at),
+    revokedAt: row.revoked_at ? String(row.revoked_at) : null,
+  };
+}
+
+function mapAdminLoginAttemptRow(row: Record<string, unknown>): StoredAdminLoginAttempt {
+  return {
+    clientKey: String(row.client_key),
+    failureCount: Number(row.failure_count ?? 0),
+    firstFailedAt: String(row.first_failed_at),
+    lockedUntil: row.locked_until ? String(row.locked_until) : null,
+    updatedAt: String(row.updated_at),
+  };
+}

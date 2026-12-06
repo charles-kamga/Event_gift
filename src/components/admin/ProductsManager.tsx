@@ -340,7 +340,7 @@ function ProductFormModal({
   const [name, setName] = useState(product?.name ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [price, setPrice] = useState(String(product?.unitPriceXaf ?? ''));
-  const [sizeTier, setSizeTier] = useState<ProductSizeTier>(product?.sizeTier ?? 'MEDIUM');
+  const [sizeTier, setSizeTier] = useState<ProductSizeTier | ''>(product?.sizeTier ?? '');
   const [imagePath, setImagePath] = useState<string | null>(product?.imagePath ?? null);
   const [isFragile, setIsFragile] = useState(product?.isFragile ?? false);
   const [isWeddingGift, setIsWeddingGift] = useState(product?.isWeddingGift ?? true);
@@ -374,6 +374,10 @@ function ProductFormModal({
     }
     if (!categoryId) {
       setError('Veuillez choisir une catégorie.');
+      return;
+    }
+    if (!sizeTier) {
+      setError('Veuillez préciser la taille du produit.');
       return;
     }
 
@@ -476,14 +480,16 @@ function ProductFormModal({
 
             <div>
               <label htmlFor="product-tier" className="label">
-                Format d&apos;emballage
+                Taille du produit
               </label>
               <select
                 id="product-tier"
+                required
                 value={sizeTier}
-                onChange={(event) => setSizeTier(event.target.value as ProductSizeTier)}
+                onChange={(event) => setSizeTier(event.target.value as ProductSizeTier | '')}
                 className="field"
               >
+                <option value="">Choisir une taille…</option>
                 {PRODUCT_SIZE_TIERS.map((tier) => (
                   <option key={tier} value={tier}>
                     {PRODUCT_SIZE_TIER_LABELS[tier]}

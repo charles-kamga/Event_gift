@@ -20,8 +20,7 @@ function isAuthorizedCronRequest(request: Request): boolean {
  * Sonde de sante quotidienne (vercel.json : 0 8 * * *).
  * - Public : renvoie uniquement le statut minimal sans divulgation technique interne.
  * - Cron autorise (Authorization: Bearer CRON_SECRET) : renvoie les diagnostics
- *   et expire automatiquement les commandes PENDING_PAYMENT abandonnees (> 30 min)
- *   pour liberer le stock (RG-05).
+ *   et expire automatiquement les commandes PENDING_PAYMENT abandonnees (> 24 h).
  */
 export async function GET(request: Request) {
   const isCron = isAuthorizedCronRequest(request);
@@ -40,7 +39,7 @@ export async function GET(request: Request) {
   let expiredPendingOrders: number | undefined;
   if (isCron) {
     try {
-      expiredPendingOrders = await commerceRepo.expireStalePendingOrders(30);
+      expiredPendingOrders = await commerceRepo.expireStalePendingOrders(1440);
       if (expiredPendingOrders > 0) {
         invalidateCatalogCache();
       }

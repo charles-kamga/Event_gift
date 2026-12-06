@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   CheckCircle2,
-  ExternalLink,
   Loader2,
   MessageCircle,
   Minus,
@@ -16,7 +15,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import { useCart } from '@/shared/cart/cart-context';
+import { generateClientIdempotencyKey, useCart } from '@/shared/cart/cart-context';
 import { ItemPackagingPicker } from './ItemPackagingPicker';
 import { PriceDisplay } from './PriceDisplay';
 
@@ -109,25 +108,23 @@ export function CartDrawer() {
           customerName: customerName.trim(),
           customerNote: customerNote.trim() || null,
           wantsDelivery,
-          idempotencyKey: crypto.randomUUID(),
+          idempotencyKey: generateClientIdempotencyKey(),
         }),
       });
 
-      const payload = (await response.json()) as {
-        trackingToken?: string;
+      const payload = (await response.json().catch(() => null)) as {
         order?: { orderNumber: string; totalXaf: number };
         whatsappUrl?: string;
         error?: string;
-      };
+      } | null;
 
-      if (!response.ok || !payload.whatsappUrl || !payload.order || !payload.trackingToken) {
-        setError(payload.error ?? 'Impossible d’enregistrer la commande. Veuillez réessayer.');
+      if (!response.ok || !payload?.whatsappUrl || !payload.order) {
+        setError(payload?.error ?? 'Impossible d’enregistrer la commande. Veuillez réessayer.');
         return;
       }
 
       const confirmation = {
         orderNumber: payload.order.orderNumber,
-        trackingToken: payload.trackingToken,
         totalXaf: payload.order.totalXaf,
         whatsappUrl: payload.whatsappUrl,
       };
@@ -136,7 +133,7 @@ export function CartDrawer() {
       setLastOrderConfirmation(confirmation);
       setCustomerNote('');
 
-      // Ouvre la discussion WhatsApp dans un nouvel onglet tout en conservant la confirmation et le lien de suivi
+      // Ouvre la discussion WhatsApp dans un nouvel onglet tout en conservant la confirmation
       window.open(payload.whatsappUrl, '_blank', 'noopener,noreferrer');
     } catch {
       setError('Connexion impossible. Vérifiez votre réseau et réessayez.');
@@ -232,14 +229,13 @@ export function CartDrawer() {
                   Ouvrir la discussion WhatsApp
                 </a>
 
-                <Link
-                  href={`/suivi/${lastOrderConfirmation.trackingToken}`}
+                <button
+                  type="button"
                   onClick={closeDrawer}
                   className="btn btn-outline btn-md w-full"
                 >
-                  <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  Voir le suivi de ma commande
-                </Link>
+                  Continuer mes achats
+                </button>
               </div>
             </div>
           ) : items.length === 0 ? (
@@ -365,7 +361,7 @@ export function CartDrawer() {
               >
                 <div>
                   <label htmlFor="drawer-customer-name" className="label">
-                    Votre nom complet
+                    Votre nom <span className="font-normal text-muted">(à mettre sur le reçu de paiement)</span>
                   </label>
                   <input
                     ref={nameInputRef}

@@ -65,7 +65,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="fr" className={`${plusJakarta.variable} ${cormorant.variable}`}>
+    <html
+      lang="fr"
+      suppressHydrationWarning
+      className={`${plusJakarta.variable} ${cormorant.variable}`}
+    >
       <body className="min-h-dvh bg-surface font-ui text-ink antialiased">
         <CartProvider>{children}</CartProvider>
       </body>
