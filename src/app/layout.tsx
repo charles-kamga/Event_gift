@@ -1,21 +1,31 @@
 import type { Metadata, Viewport } from 'next';
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { getCachedStoreSettings } from '@/modules/catalog/catalog.service';
 import { CartProvider } from '@/shared/cart/cart-context';
 import { getAppBaseUrl } from '@/shared/supabase/config';
 import './globals.css';
 
-const plusJakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+const plusJakarta = localFont({
+  src: './fonts/plus-jakarta-sans-latin.woff2',
+  weight: '400 700',
+  style: 'normal',
   variable: '--font-sans',
   display: 'swap',
 });
 
-const cormorant = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-  style: ['normal', 'italic'],
+const cormorant = localFont({
+  src: [
+    {
+      path: './fonts/cormorant-garamond-latin.woff2',
+      weight: '500 700',
+      style: 'normal',
+    },
+    {
+      path: './fonts/cormorant-garamond-italic-latin.woff2',
+      weight: '500 700',
+      style: 'italic',
+    },
+  ],
   variable: '--font-cormorant',
   display: 'swap',
 });
