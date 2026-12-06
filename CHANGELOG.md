@@ -3,6 +3,20 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnement respecte [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.2.0] - 2026-12-06
+
+### Ajouté
+- **Catalogue** : enrichissement avec 6 nouveaux produits et leurs visuels `WebP` libres de droits (`public/products/`, `seed-data.ts`, `seed.sql`).
+- **Configuration WhatsApp** : numéro du service client pilotable dynamiquement via `WHATSAPP_PHONE` dans `.env` (`.env.example`, `phone-cm.ts`, `repository.ts`).
+- **Facturation & Suivi (`/suivi/[token]`)** : génération et téléchargement du reçu PDF (`pdf-lib`) à partir des deux numéros Mobile Money (réception et envoi) via `ReceiptPdfGenerator` et `/api/invoices/[token]/pdf`.
+
+### Modifié
+- **Parcours de commande** : suppression des mentions de paiement en ligne afin de finaliser toute commande après échange sur WhatsApp.
+- **Sécurité `/suivi/[token]`** : exigence du mot de passe administrateur à chaque ouverture via `RecapGate` (sans session persistante).
+
+### Migrations Supabase associées
+- Aucune nouvelle migration SQL (données de démonstration mises à jour dans `supabase/seed.sql`).
+
 ## [1.1.0] - 2026-12-06
 
 ### Ajouté
