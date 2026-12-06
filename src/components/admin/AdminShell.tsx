@@ -75,9 +75,8 @@ export function AdminShell({
       ],
     },
     {
-      label: 'Logistique & boutique',
+      label: 'Boutique',
       items: [
-        { href: '/admin/services', label: 'Emballage & livraison', icon: Truck },
         { href: '/admin/parametres', label: 'Identité & paiement', icon: Settings },
       ],
     },
@@ -111,7 +110,6 @@ export function AdminShell({
 
   const isSecondaryRoute =
     pathname.startsWith('/admin/categories') ||
-    pathname.startsWith('/admin/services') ||
     pathname.startsWith('/admin/parametres');
 
   const isPreview = session.mode === 'local-dev-preview';

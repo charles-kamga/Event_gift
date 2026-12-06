@@ -9,6 +9,7 @@ import type {
 import { formatXAF } from '@/shared/domain/money-xaf';
 import { PAYMENT_OPERATOR_LABELS } from '@/shared/domain/order-state';
 import { PRODUCT_SIZE_TIER_LABELS } from '@/shared/domain/packaging-matrix';
+import { ITEM_PACKAGING_SIZE_LABELS } from '@/shared/domain/packaging-motifs';
 
 /**
  * Convertit une chaine UTF-8 en texte strictement compatible avec l'encodage WinAnsi
@@ -486,82 +487,129 @@ export class PdfLibInvoiceGenerator implements InvoiceGeneratorPort {
 
       y -= rowHeight;
       rowIndex += 1;
+
+      // Sous-ligne d'emballage propre a ce produit (taille + motif + montant convenu)
+      if (item.packagingSizeSnapshot !== 'NONE' || item.packagingFeeXaf > 0) {
+        const sizeLbl =
+          ITEM_PACKAGING_SIZE_LABELS[item.packagingSizeSnapshot] ?? 'Emballage sur mesure';
+        const motifPart = item.packagingMotifSnapshot
+          ? ` - Motif : ${item.packagingMotifSnapshot}`
+          : '';
+        const pkgLabel = `Emballage (${item.productNameSnapshot}) : ${sizeLbl}${motifPart}`;
+        const pkgLines = wrapText(pkgLabel, fontRegular, 8.5, 285);
+        const pkgRowHeight = Math.max(22, pkgLines.length * 12 + 10);
+        ensureSpace(pkgRowHeight + 10);
+
+        page.drawRectangle({
+          x: marginX,
+          y: y - pkgRowHeight,
+          width: contentWidth,
+          height: pkgRowHeight,
+          color: rgb(253 / 255, 247 / 255, 236 / 255),
+        });
+
+        let pkgLineY = y - 14;
+        for (const line of pkgLines) {
+          page.drawText(line, { x: descX + 8, y: pkgLineY, font: fontRegular, size: 8.5, color: ink });
+          pkgLineY -= 12;
+        }
+        drawRightText(page, '1', qtyRightX, y - 14, fontRegular, 8.5, muted);
+        drawRightText(page, formatXAF(item.packagingFeeXaf), unitRightX, y - 14, fontRegular, 8.5, ink);
+        drawRightText(page, formatXAF(item.packagingFeeXaf), totalRightX, y - 14, fontBold, 8.5, ink);
+
+        page.drawLine({
+          start: { x: marginX, y: y - pkgRowHeight },
+          end: { x: pageWidth - marginX, y: y - pkgRowHeight },
+          thickness: 0.6,
+          color: borderGray,
+        });
+
+        y -= pkgRowHeight;
+      }
     }
 
-    // --- 5. SERVICES SECONDAIRES (EMBALLAGE MATRICIEL & LIVRAISON - RG-04) ---
-    const packagingTitle = `Service d'emballage cadeau : ${order.packagingNameSnapshot}`;
-    const packagingLines = wrapText(packagingTitle, fontBold, 9, 345);
-    const giftMsgLines = order.giftMessage
-      ? wrapText(`Carte message : "${order.giftMessage}"`, fontRegular, 8.5, 345)
-      : [];
-    const packagingRowHeight =
-      Math.max(28, (packagingLines.length + giftMsgLines.length) * 12 + 14);
-    ensureSpace(packagingRowHeight + 10);
+    // --- 5. SERVICES SECONDAIRES GLOBAUX (SI PRESENT) ---
+    const hasPerItemPackaging = order.items.some(
+      (it) => it.packagingSizeSnapshot !== 'NONE' || it.packagingFeeXaf > 0
+    );
+    if (!hasPerItemPackaging && order.packagingFeeXaf > 0) {
+      const packagingTitle = `Service d'emballage cadeau : ${order.packagingNameSnapshot}`;
+      const packagingLines = wrapText(packagingTitle, fontBold, 9, 345);
+      const giftMsgLines = order.giftMessage
+        ? wrapText(`Carte message : "${order.giftMessage}"`, fontRegular, 8.5, 345)
+        : [];
+      const packagingRowHeight =
+        Math.max(28, (packagingLines.length + giftMsgLines.length) * 12 + 14);
+      ensureSpace(packagingRowHeight + 10);
 
-    page.drawRectangle({
-      x: marginX,
-      y: y - packagingRowHeight,
-      width: contentWidth,
-      height: packagingRowHeight,
-      color: rgb(253 / 255, 247 / 255, 236 / 255),
-    });
+      page.drawRectangle({
+        x: marginX,
+        y: y - packagingRowHeight,
+        width: contentWidth,
+        height: packagingRowHeight,
+        color: rgb(253 / 255, 247 / 255, 236 / 255),
+      });
 
-    let packY = y - 15;
-    for (const line of packagingLines) {
-      page.drawText(line, { x: descX, y: packY, font: fontBold, size: 9, color: ink });
-      packY -= 12;
-    }
-    for (const line of giftMsgLines) {
-      page.drawText(line, { x: descX, y: packY, font: fontRegular, size: 8.5, color: muted });
-      packY -= 12;
-    }
+      let packY = y - 15;
+      for (const line of packagingLines) {
+        page.drawText(line, { x: descX, y: packY, font: fontBold, size: 9, color: ink });
+        packY -= 12;
+      }
+      for (const line of giftMsgLines) {
+        page.drawText(line, { x: descX, y: packY, font: fontRegular, size: 8.5, color: muted });
+        packY -= 12;
+      }
 
-    drawRightText(page, '1', qtyRightX, y - 15, fontRegular, 9, ink);
-    drawRightText(page, formatXAF(order.packagingFeeXaf), unitRightX, y - 15, fontRegular, 9, ink);
-    drawRightText(page, formatXAF(order.packagingFeeXaf), totalRightX, y - 15, fontBold, 9, ink);
-    page.drawLine({
-      start: { x: marginX, y: y - packagingRowHeight },
-      end: { x: pageWidth - marginX, y: y - packagingRowHeight },
-      thickness: 0.6,
-      color: borderGray,
-    });
-    y -= packagingRowHeight;
-
-    const deliveryTitle = `Service de livraison : ${order.deliveryZoneNameSnapshot}`;
-    const deliveryLines = wrapText(deliveryTitle, fontBold, 9, 345);
-    const deliveryAddrLines = wrapText(`Point de livraison : ${order.deliveryAddress}`, fontRegular, 8.5, 345);
-    const deliveryRowHeight =
-      Math.max(28, (deliveryLines.length + deliveryAddrLines.length) * 12 + 14);
-    ensureSpace(deliveryRowHeight + 10);
-
-    page.drawRectangle({
-      x: marginX,
-      y: y - deliveryRowHeight,
-      width: contentWidth,
-      height: deliveryRowHeight,
-      color: rgb(245 / 255, 248 / 255, 253 / 255),
-    });
-
-    let delY = y - 15;
-    for (const line of deliveryLines) {
-      page.drawText(line, { x: descX, y: delY, font: fontBold, size: 9, color: ink });
-      delY -= 12;
-    }
-    for (const line of deliveryAddrLines) {
-      page.drawText(line, { x: descX, y: delY, font: fontRegular, size: 8.5, color: muted });
-      delY -= 12;
+      drawRightText(page, '1', qtyRightX, y - 15, fontRegular, 9, ink);
+      drawRightText(page, formatXAF(order.packagingFeeXaf), unitRightX, y - 15, fontRegular, 9, ink);
+      drawRightText(page, formatXAF(order.packagingFeeXaf), totalRightX, y - 15, fontBold, 9, ink);
+      page.drawLine({
+        start: { x: marginX, y: y - packagingRowHeight },
+        end: { x: pageWidth - marginX, y: y - packagingRowHeight },
+        thickness: 0.6,
+        color: borderGray,
+      });
+      y -= packagingRowHeight;
     }
 
-    drawRightText(page, '1', qtyRightX, y - 15, fontRegular, 9, ink);
-    drawRightText(page, formatXAF(order.deliveryFeeXaf), unitRightX, y - 15, fontRegular, 9, ink);
-    drawRightText(page, formatXAF(order.deliveryFeeXaf), totalRightX, y - 15, fontBold, 9, ink);
-    page.drawLine({
-      start: { x: marginX, y: y - deliveryRowHeight },
-      end: { x: pageWidth - marginX, y: y - deliveryRowHeight },
-      thickness: 0.8,
-      color: borderGray,
-    });
-    y -= deliveryRowHeight + 18;
+    if (order.deliveryFeeXaf > 0) {
+      const deliveryTitle = `Service de livraison : ${order.deliveryZoneNameSnapshot}`;
+      const deliveryLines = wrapText(deliveryTitle, fontBold, 9, 345);
+      const deliveryAddrLines = wrapText(`Point de livraison : ${order.deliveryAddress}`, fontRegular, 8.5, 345);
+      const deliveryRowHeight =
+        Math.max(28, (deliveryLines.length + deliveryAddrLines.length) * 12 + 14);
+      ensureSpace(deliveryRowHeight + 10);
+
+      page.drawRectangle({
+        x: marginX,
+        y: y - deliveryRowHeight,
+        width: contentWidth,
+        height: deliveryRowHeight,
+        color: rgb(245 / 255, 248 / 255, 253 / 255),
+      });
+
+      let delY = y - 15;
+      for (const line of deliveryLines) {
+        page.drawText(line, { x: descX, y: delY, font: fontBold, size: 9, color: ink });
+        delY -= 12;
+      }
+      for (const line of deliveryAddrLines) {
+        page.drawText(line, { x: descX, y: delY, font: fontRegular, size: 8.5, color: muted });
+        delY -= 12;
+      }
+
+      drawRightText(page, '1', qtyRightX, y - 15, fontRegular, 9, ink);
+      drawRightText(page, formatXAF(order.deliveryFeeXaf), unitRightX, y - 15, fontRegular, 9, ink);
+      drawRightText(page, formatXAF(order.deliveryFeeXaf), totalRightX, y - 15, fontBold, 9, ink);
+      page.drawLine({
+        start: { x: marginX, y: y - deliveryRowHeight },
+        end: { x: pageWidth - marginX, y: y - deliveryRowHeight },
+        thickness: 0.8,
+        color: borderGray,
+      });
+      y -= deliveryRowHeight;
+    }
+    y -= 18;
 
     // --- 6. RECAPITULATIF DES TOTAUX ---
     ensureSpace(120);

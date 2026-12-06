@@ -173,20 +173,17 @@ export default async function AdminDashboardPage() {
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="text-lg font-bold text-white sm:text-xl">
-              Tarifs logistiques &amp; coordonnées Mobile Money
+              Identité &amp; coordonnées boutique
             </h2>
             <p className="mt-1 text-xs leading-relaxed text-white/75 sm:text-sm">
-              Ajustez les forfaits d&apos;emballage cadeau, les zones de livraison ou vos numéros
-              Orange Money / MTN MoMo.
+              Ajustez le nom de la boutique, le message de pied de facture ou les informations
+              générales.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href="/admin/services" className="btn btn-gold btn-md">
-              Emballage &amp; livraison
-            </Link>
             <Link
               href="/admin/parametres"
-              className="btn btn-md border border-white/25 bg-white/10 text-white hover:bg-white/20"
+              className="btn btn-gold btn-md"
             >
               Identité &amp; paiement
             </Link>

@@ -192,6 +192,62 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     }
   });
 
+  it('Checkout impose la taille reelle du produit, enregistre le choix de livraison et POST PDF somme emballages + livraison', async () => {
+    const order = await createWhatsAppOrder({
+      items: [
+        {
+          productId: BLENDER_PRODUCT_ID, // sizeTier = MEDIUM
+          quantity: 1,
+          packagingSize: 'LARGE', // tentative de taille differente -> impose MEDIUM
+          packagingMotifCode: 'OR_ROYAL',
+        },
+        {
+          productId: EARBUDS_SMALL_ID, // sizeTier = SMALL
+          quantity: 1,
+          packagingSize: 'LARGE', // tentative de taille differente -> impose SMALL
+          packagingMotifCode: 'CONFETTIS_FETE',
+        },
+      ],
+      customerName: 'Aline Fouda',
+      wantsDelivery: true,
+      idempotencyKey: crypto.randomUUID(),
+    });
+
+    expect(order.order.items[0]?.packagingSizeSnapshot).toBe('MEDIUM');
+    expect(order.order.items[0]?.packagingMotifSnapshot).toBe('Or Royal & Prestige');
+    expect(order.order.items[1]?.packagingSizeSnapshot).toBe('SMALL');
+    expect(order.order.items[1]?.packagingMotifSnapshot).toBe('Confettis & Fête');
+    expect(order.whatsappMessage).toContain('Format moyen — Motif Or Royal & Prestige');
+    expect(order.whatsappMessage).toContain('Petit format — Motif Confettis & Fête');
+    expect(order.whatsappMessage).toContain('Livraison souhaitée : Oui');
+
+    const fees = {
+      [order.order.items[0]!.id]: 2500,
+      [order.order.items[1]!.id]: 1500,
+    };
+
+    process.env.ADMIN_PASSWORD = 'recap-secret-password';
+    const pdfRes = await postInvoicePdfRoute(
+      new Request(`http://localhost:3000/api/invoices/${order.trackingToken}/pdf`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          receivingPhone: '+237699000000',
+          sendingPhone: '+237677000000',
+          itemPackagingFees: fees,
+          deliveryFeeXaf: 2000,
+          adminPassword: 'recap-secret-password',
+        }),
+      }),
+      { params: Promise.resolve({ token: order.trackingToken }) }
+    );
+    expect(pdfRes.status).toBe(200);
+    const updated = await getPublicOrderByToken(order.trackingToken);
+    expect(updated?.packagingFeeXaf).toBe(4000);
+    expect(updated?.deliveryFeeXaf).toBe(2000);
+    expect(updated?.totalXaf).toBe(35000 + 22000 + 4000 + 2000);
+  });
+
   it('RG-05 : les articles restent commandables sans gestion de stock (12 unites sans blocage)', async () => {
     const first = await createWhatsAppOrder({
       items: [{ productId: BLENDER_PRODUCT_ID, quantity: 12 }],

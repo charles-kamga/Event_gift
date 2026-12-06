@@ -4,6 +4,7 @@ import { getAdminSession, verifyAdminPassword } from '@/modules/admin/admin-auth
 import { PdfLibInvoiceGenerator } from '@/modules/invoicing/pdf-lib-invoice.generator';
 import { getPublicOrderByToken } from '@/modules/ordering/ordering.service';
 import { commerceRepo } from '@/shared/data/repository';
+import { MoneyXAF } from '@/shared/domain/money-xaf';
 import { PhoneNumberCM } from '@/shared/domain/phone-cm';
 import { hashTrackingToken } from '@/shared/security/crypto';
 
@@ -12,6 +13,10 @@ export const runtime = 'nodejs';
 const generateReceiptSchema = z.object({
   receivingPhone: z.string().trim().min(9, 'Numéro de réception requis.').max(24),
   sendingPhone: z.string().trim().min(9, "Numéro d'envoi requis.").max(24),
+  itemPackagingFees: z
+    .record(z.string(), z.number().int('Montant entier requis.').min(0).max(10_000_000))
+    .optional(),
+  deliveryFeeXaf: z.number().int('Montant entier requis.').min(0).max(10_000_000).optional(),
   adminPassword: z.string().optional(),
 });
 
@@ -38,8 +43,8 @@ export async function GET() {
 }
 
 /**
- * Generation du recu PDF par le service client (session admin requise) a partir
- * des deux numeros de transaction Mobile Money (reception & envoi).
+ * Generation du recu PDF par le service client a partir des deux numeros de transaction
+ * Mobile Money (reception & envoi) et des montants d'emballage saisis par produit.
  */
 export async function POST(
   request: Request,
@@ -68,7 +73,7 @@ export async function POST(
   const parsed = generateReceiptSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { error: parsed.error.issues[0]?.message ?? 'Numéros de transaction invalides.' },
+      { error: parsed.error.issues[0]?.message ?? 'Données de reçu invalides.' },
       { status: 400, headers: { 'Cache-Control': 'no-store' } }
     );
   }
@@ -110,17 +115,51 @@ export async function POST(
     );
   }
 
+  const feesMap = parsed.data.itemPackagingFees ?? {};
+  const scope = session?.mode === 'local-dev-preview' ? 'service' : 'owner-ssr';
+
+  // Calcul serveur des montants d'emballage par produit (entiers XAF)
+  let totalPackaging = MoneyXAF.zero();
+  const updatedItems = order.items.map((item) => {
+    const rawFee = feesMap[item.id];
+    const feeMoney =
+      rawFee !== undefined ? MoneyXAF.of(rawFee) : MoneyXAF.of(item.packagingFeeXaf);
+    totalPackaging = totalPackaging.add(feeMoney);
+    return {
+      ...item,
+      packagingFeeXaf: feeMoney.toNumber(),
+    };
+  });
+
+  const deliveryMoney =
+    parsed.data.deliveryFeeXaf !== undefined
+      ? MoneyXAF.of(parsed.data.deliveryFeeXaf)
+      : MoneyXAF.of(order.deliveryFeeXaf);
+
+  const finalTotal = MoneyXAF.of(order.subtotalXaf)
+    .add(totalPackaging)
+    .add(deliveryMoney);
+
+  if (adminOrder && (Object.keys(feesMap).length > 0 || parsed.data.deliveryFeeXaf !== undefined)) {
+    try {
+      await commerceRepo.updateOrderItemPackagingFees(
+        adminOrder.id,
+        feesMap,
+        scope,
+        deliveryMoney.toNumber()
+      );
+    } catch {
+      // Ne bloque pas la generation du recu PDF
+    }
+  }
+
   if (
     adminOrder &&
     (adminOrder.order.status === 'PENDING_PAYMENT' ||
       adminOrder.order.status === 'AWAITING_PAYMENT_VERIFICATION')
   ) {
     try {
-      await commerceRepo.transitionOrderStatus(
-        adminOrder.id,
-        'PAID',
-        session?.mode === 'local-dev-preview' ? 'service' : 'owner-ssr'
-      );
+      await commerceRepo.transitionOrderStatus(adminOrder.id, 'PAID', scope);
     } catch {
       // Ne bloque pas la génération du reçu si la transition a déjà eu lieu.
     }
@@ -133,13 +172,20 @@ export async function POST(
     orderId,
     invoiceNumber: `REC-${order.orderNumber}`,
     issuedAt: nowIso,
-    totalSnapshotXaf: order.totalXaf,
+    totalSnapshotXaf: finalTotal.toNumber(),
     pdfStoragePath: null,
   };
 
   const generator = new PdfLibInvoiceGenerator();
   const pdfBytes = await generator.generateInvoicePdf({
-    order: { ...order, status: 'PAID' },
+    order: {
+      ...order,
+      items: updatedItems,
+      packagingFeeXaf: totalPackaging.toNumber(),
+      deliveryFeeXaf: deliveryMoney.toNumber(),
+      totalXaf: finalTotal.toNumber(),
+      status: 'PAID',
+    },
     invoice,
     storeSettings,
     depositDetails: {

@@ -23,6 +23,10 @@ import {
   ORDER_STATUS_META,
   type OrderStatus,
 } from '@/shared/domain/order-state';
+import {
+  findPackagingMotifByLabel,
+  ITEM_PACKAGING_SIZE_LABELS,
+} from '@/shared/domain/packaging-motifs';
 import type { PublicOrderDTO } from '@/shared/types/commerce';
 import { buildOrderWhatsAppMessage, buildWhatsAppShareUrl } from '@/shared/whatsapp/links';
 
@@ -252,22 +256,45 @@ export function RecapGate({ token, storeName }: RecapGateProps) {
           <div className="card p-5 sm:p-7">
             <h2 className="font-display text-2xl font-semibold text-ink">Pièces commandées</h2>
             <ul className="mt-4 divide-y divide-line">
-              {order.items.map((item) => (
-                <li key={item.id} className="flex items-start justify-between gap-3 py-3.5">
-                  <div className="flex items-start gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-warm text-night">
-                      <Package className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold text-ink">
-                        {item.productNameSnapshot}
-                      </p>
-                      <p className="text-xs text-muted">Quantité : {item.quantity}</p>
+              {order.items.map((item) => {
+                const motif = findPackagingMotifByLabel(item.packagingMotifSnapshot);
+                const hasPackaging = item.packagingSizeSnapshot !== 'NONE';
+                return (
+                  <li key={item.id} className="flex items-start justify-between gap-3 py-3.5">
+                    <div className="flex items-start gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-warm text-night">
+                        <Package className="h-5 w-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <p className="text-sm font-semibold text-ink">
+                          {item.productNameSnapshot}
+                        </p>
+                        <p className="text-xs text-muted">Quantité : {item.quantity}</p>
+                        {hasPackaging ? (
+                          <div className="mt-1.5 inline-flex items-center gap-2 rounded-lg border border-line bg-surface-warm px-2 py-1 text-xs">
+                            {motif && (
+                              <img
+                                src={motif.imagePath}
+                                alt={motif.label}
+                                className="h-5 w-5 rounded object-cover"
+                              />
+                            )}
+                            <span className="font-medium text-ink">
+                              Emballage : {ITEM_PACKAGING_SIZE_LABELS[item.packagingSizeSnapshot]}
+                              {item.packagingMotifSnapshot
+                                ? ` — ${item.packagingMotifSnapshot}`
+                                : ''}
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="mt-1 text-xs text-muted">Sans emballage cadeau</p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  <PriceDisplay amountXaf={item.lineTotalXaf} size="sm" />
-                </li>
-              ))}
+                    <PriceDisplay amountXaf={item.lineTotalXaf} size="sm" />
+                  </li>
+                );
+              })}
             </ul>
 
             <div className="mt-4 flex items-baseline justify-between border-t border-line pt-4">
@@ -284,6 +311,12 @@ export function RecapGate({ token, storeName }: RecapGateProps) {
               <div>
                 <dt className="text-xs font-medium text-muted">Client</dt>
                 <dd className="mt-0.5 font-semibold text-ink">{order.customerName}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-muted">Livraison</dt>
+                <dd className="mt-0.5 font-medium text-ink">
+                  {order.deliveryZoneNameSnapshot}
+                </dd>
               </div>
               {order.customerPhone && (
                 <div>
@@ -313,6 +346,10 @@ export function RecapGate({ token, storeName }: RecapGateProps) {
           <ReceiptPdfGenerator
             token={token}
             orderNumber={order.orderNumber}
+            items={order.items}
+            subtotalXaf={order.subtotalXaf}
+            deliveryLabel={order.deliveryZoneNameSnapshot}
+            initialDeliveryFeeXaf={order.deliveryFeeXaf}
             adminPassword={adminPassword}
           />
         </aside>

@@ -1,27 +1,59 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, FileDown, Loader2, ShieldCheck } from 'lucide-react';
+import { formatXAF } from '@/shared/domain/money-xaf';
+import { ITEM_PACKAGING_SIZE_LABELS } from '@/shared/domain/packaging-motifs';
 import { PhoneNumberCM } from '@/shared/domain/phone-cm';
+import type { OrderItemDTO } from '@/shared/types/commerce';
 
 interface ReceiptPdfGeneratorProps {
   token: string;
   orderNumber: string;
+  items: OrderItemDTO[];
+  subtotalXaf: number;
+  deliveryLabel: string;
+  initialDeliveryFeeXaf: number;
   adminPassword?: string;
 }
 
 export function ReceiptPdfGenerator({
   token,
   orderNumber,
+  items,
+  subtotalXaf,
+  deliveryLabel,
+  initialDeliveryFeeXaf,
   adminPassword,
 }: ReceiptPdfGeneratorProps) {
   const [receivingPhone, setReceivingPhone] = useState('');
   const [sendingPhone, setSendingPhone] = useState('');
+  const [itemFees, setItemFees] = useState<Record<string, string>>(() =>
+    Object.fromEntries(items.map((item) => [item.id, String(item.packagingFeeXaf ?? 0)]))
+  );
+  const [deliveryFee, setDeliveryFee] = useState(String(initialDeliveryFeeXaf ?? 0));
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
 
   const filename = `Recu-${orderNumber.replace(/[^a-zA-Z0-9_-]/g, '')}.pdf`;
+
+  const { totalPackagingXaf, parsedDeliveryXaf, estimatedTotalXaf } = useMemo(() => {
+    let packagingSum = 0;
+    for (const item of items) {
+      const parsed = Number.parseInt(itemFees[item.id] ?? '0', 10);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        packagingSum += parsed;
+      }
+    }
+    const delParsed = Number.parseInt(deliveryFee || '0', 10);
+    const safeDel = Number.isFinite(delParsed) && delParsed > 0 ? delParsed : 0;
+    return {
+      totalPackagingXaf: packagingSum,
+      parsedDeliveryXaf: safeDel,
+      estimatedTotalXaf: subtotalXaf + packagingSum + safeDel,
+    };
+  }, [items, itemFees, deliveryFee, subtotalXaf]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -38,6 +70,26 @@ export function ReceiptPdfGenerator({
       return;
     }
 
+    const itemPackagingFees: Record<string, number> = {};
+    for (const item of items) {
+      const raw = (itemFees[item.id] ?? '0').trim();
+      const parsed = raw === '' ? 0 : Number(raw);
+      if (!Number.isInteger(parsed) || parsed < 0) {
+        setError(
+          `Montant d'emballage invalide pour "${item.productNameSnapshot}" (entier ≥ 0 FCFA requis).`
+        );
+        return;
+      }
+      itemPackagingFees[item.id] = parsed;
+    }
+
+    const rawDelivery = deliveryFee.trim();
+    const deliveryFeeXaf = rawDelivery === '' ? 0 : Number(rawDelivery);
+    if (!Number.isInteger(deliveryFeeXaf) || deliveryFeeXaf < 0) {
+      setError('Frais de livraison invalides (entier ≥ 0 FCFA requis).');
+      return;
+    }
+
     setIsGenerating(true);
     try {
       const response = await fetch(`/api/invoices/${token}/pdf`, {
@@ -46,6 +98,8 @@ export function ReceiptPdfGenerator({
         body: JSON.stringify({
           receivingPhone: receivingPhone.trim(),
           sendingPhone: sendingPhone.trim(),
+          itemPackagingFees,
+          deliveryFeeXaf,
           adminPassword,
         }),
       });
@@ -81,11 +135,11 @@ export function ReceiptPdfGenerator({
         <h2 className="font-display text-lg font-semibold">Générer le reçu PDF</h2>
       </div>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Service client : saisissez uniquement les deux numéros Mobile Money du dépôt conclu sur
-        WhatsApp pour générer le reçu officiel ({orderNumber}).
+        Service client : saisissez les deux numéros Mobile Money, le montant d&apos;emballage de
+        chaque produit et les frais de livraison convenus ({orderNumber}).
       </p>
 
-      <form onSubmit={handleSubmit} className="mt-4 space-y-3">
+      <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
         {error && (
           <div role="alert" className="alert alert-error text-xs">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
@@ -128,6 +182,71 @@ export function ReceiptPdfGenerator({
             placeholder="Ex. +237 677 00 00 00"
             className="field"
           />
+        </div>
+
+        <div className="space-y-2.5 rounded-xl border border-line bg-surface p-3">
+          <p className="text-xs font-semibold text-night">
+            Emballages &amp; livraison convenus (FCFA)
+          </p>
+          {items.map((item) => {
+            const sizeLabel = ITEM_PACKAGING_SIZE_LABELS[item.packagingSizeSnapshot];
+            const detail =
+              item.packagingSizeSnapshot !== 'NONE' && item.packagingMotifSnapshot
+                ? `${sizeLabel} · ${item.packagingMotifSnapshot}`
+                : sizeLabel;
+            return (
+              <div key={item.id} className="space-y-1">
+                <label htmlFor={`pkg-fee-${item.id}`} className="block text-xs text-ink">
+                  <span className="font-semibold">{item.productNameSnapshot}</span>
+                  <span className="block text-[11px] text-muted">{detail}</span>
+                </label>
+                <input
+                  id={`pkg-fee-${item.id}`}
+                  type="number"
+                  min={0}
+                  step={100}
+                  required
+                  value={itemFees[item.id] ?? '0'}
+                  onChange={(e) =>
+                    setItemFees((prev) => ({ ...prev, [item.id]: e.target.value }))
+                  }
+                  className="field"
+                />
+              </div>
+            );
+          })}
+
+          <div className="space-y-1 border-t border-line pt-2">
+            <label htmlFor="delivery-fee-xaf" className="block text-xs text-ink">
+              <span className="font-semibold">Frais de livraison (FCFA)</span>
+              <span className="block text-[11px] text-muted">{deliveryLabel}</span>
+            </label>
+            <input
+              id="delivery-fee-xaf"
+              type="number"
+              min={0}
+              step={100}
+              required
+              value={deliveryFee}
+              onChange={(e) => setDeliveryFee(e.target.value)}
+              className="field"
+            />
+          </div>
+
+          <div className="space-y-1 border-t border-line pt-2 text-xs">
+            <div className="flex justify-between text-muted">
+              <span>Total emballages</span>
+              <span className="font-semibold text-ink">{formatXAF(totalPackagingXaf)}</span>
+            </div>
+            <div className="flex justify-between text-muted">
+              <span>Livraison</span>
+              <span className="font-semibold text-ink">{formatXAF(parsedDeliveryXaf)}</span>
+            </div>
+            <div className="flex justify-between font-bold text-night">
+              <span>Total final reçu</span>
+              <span>{formatXAF(estimatedTotalXaf)}</span>
+            </div>
+          </div>
         </div>
 
         <button type="submit" disabled={isGenerating} className="btn btn-primary btn-md w-full">
