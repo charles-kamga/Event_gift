@@ -172,7 +172,7 @@ ON CONFLICT (code) DO UPDATE SET
   display_order = EXCLUDED.display_order,
   is_active = EXCLUDED.is_active;
 
--- 5. Les 8 produits vedettes Event Gift (stock initial = 10, size_tier, is_fragile)
+-- 5. Les 14 produits du catalogue Event Gift (stock initial = 10, size_tier, is_fragile)
 DELETE FROM public.products
 WHERE slug NOT IN (
   'televiseur-smart-led-43-full-hd',
@@ -182,7 +182,13 @@ WHERE slug NOT IN (
   'laptop-pro-15-6-pouces',
   'ecouteurs-sans-fil-bluetooth',
   'smartphone-128go-double-sim',
-  'machine-a-cafe-expresso-inox'
+  'machine-a-cafe-expresso-inox',
+  'montre-classique-bicolore-or-acier',
+  'service-de-table-porcelaine-18-pieces-or-blanc',
+  'coffret-trio-parfums-luxe-prestige',
+  'four-micro-ondes-compact-20l',
+  'bouilloire-electrique-verre-inox-1-7l',
+  'montre-connectee-smartwatch-sport-sante'
 );
 
 INSERT INTO public.products (
@@ -263,6 +269,54 @@ INSERT INTO public.products (
     'machine-a-cafe-expresso-inox',
     'Machine expresso & cappuccino avec buse vapeur inox et pompe 15 bars. Un cadeau raffiné prêt à offrir pour toute grande occasion.',
     68000, 10, 'MEDIUM', false, '/products/machine-cafe-expresso.webp', true, false, true
+  ),
+  (
+    '44444444-4444-4444-8444-444444444409',
+    '11111111-1111-4111-8111-111111111101',
+    'Montre Classique Bicolore Or & Acier',
+    'montre-classique-bicolore-or-acier',
+    'Montre chronographe élégante finition acier et doré, cadran texturé avec dateur. Idée cadeau intemporelle pour mariage, anniversaire ou remise de diplôme.',
+    38000, 10, 'SMALL', false, '/products/coffret-montre-classique.webp', true, true, true
+  ),
+  (
+    '44444444-4444-4444-8444-444444444410',
+    '11111111-1111-4111-8111-111111111101',
+    'Service de Table Porcelaine 18 Pièces Or & Blanc',
+    'service-de-table-porcelaine-18-pieces-or-blanc',
+    'Service de réception en porcelaine blanche bordée or, idéal pour les dîners de fête, mariages et crémaillères. Article fragile livré exclusivement à Yaoundé.',
+    48000, 10, 'MEDIUM', true, '/products/service-table-porcelaine.webp', true, true, true
+  ),
+  (
+    '44444444-4444-4444-8444-444444444411',
+    '11111111-1111-4111-8111-111111111101',
+    'Coffret Trio Parfums Luxe Prestige',
+    'coffret-trio-parfums-luxe-prestige',
+    'Coffret cadeau de trois eaux de parfum aux notes ambrées et florales dans un écrin doré. Flacons en verre fragiles livrés avec soin à Yaoundé.',
+    32000, 10, 'SMALL', true, '/products/coffret-parfum-bougie.webp', true, false, true
+  ),
+  (
+    '44444444-4444-4444-8444-444444444412',
+    '11111111-1111-4111-8111-111111111102',
+    'Four Micro-Ondes Compact 20L',
+    'four-micro-ondes-compact-20l',
+    'Four micro-ondes 20L pratique avec minuterie précise, fonction décongélation et plateau tournant en verre. Article fragile livré à Yaoundé.',
+    65000, 10, 'LARGE', true, '/products/four-micro-ondes-digital.webp', true, false, true
+  ),
+  (
+    '44444444-4444-4444-8444-444444444413',
+    '11111111-1111-4111-8111-111111111102',
+    'Bouilloire Électrique Verre & Inox 1.7L',
+    'bouilloire-electrique-verre-inox-1-7l',
+    'Bouilloire sans fil 1,7L à corps gradué et base inox rotative 360°, arrêt automatique et résistance rapide 2200W.',
+    18500, 10, 'SMALL', false, '/products/bouilloire-electrique-inox.webp', true, false, true
+  ),
+  (
+    '44444444-4444-4444-8444-444444444414',
+    '11111111-1111-4111-8111-111111111103',
+    'Montre Connectée Smartwatch Sport & Santé',
+    'montre-connectee-smartwatch-sport-sante',
+    'Montre connectée écran tactile couleur AMOLED, suivi cardiaque, podomètre, notifications appels/messages et autonomie longue durée.',
+    35000, 10, 'SMALL', false, '/products/montre-connectee-smartwatch.webp', true, true, true
   )
 ON CONFLICT (id) DO UPDATE SET
   category_id = EXCLUDED.category_id,
