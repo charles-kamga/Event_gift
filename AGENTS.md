@@ -27,5 +27,6 @@ Avant toute création ou modification de schéma SQL, de route serveur ou d'inte
 
 - Architecture modulaire & sobriété : `.agents/rules/architecture-and-modules.md`
 - Invariants financiers & sécurité Supabase/Webhooks : `.agents/rules/financial-and-security-invariants.md`
+- Versionnement, branches & releases : `.agents/rules/versioning-and-releases.md`
 - Compétence métier dédiée au checkout/facturation : `.agents/skills/order-checkout-and-invoicing/SKILL.md`
 - Agent d'audit sécurité e-commerce : `.agents/agents/commerce-security-auditor.md`
