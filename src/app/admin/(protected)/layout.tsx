@@ -9,16 +9,24 @@ export default async function ProtectedAdminLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [session, settings] = await Promise.all([
+  const [session, settings, orders] = await Promise.all([
     requireOwnerAdmin(),
     commerceRepo.getStoreSettings(),
+    commerceRepo.listAllOrdersForAdmin(),
   ]);
+
+  const pendingOrdersCount = orders.filter(
+    (order) =>
+      order.status === 'PENDING_PAYMENT' ||
+      order.status === 'AWAITING_PAYMENT_VERIFICATION'
+  ).length;
 
   return (
     <AdminShell
       session={session}
       storeName={settings.storeName}
       storageBackend={commerceRepo.isUsingSupabase() ? 'supabase' : 'local'}
+      pendingOrdersCount={pendingOrdersCount}
     >
       {children}
     </AdminShell>

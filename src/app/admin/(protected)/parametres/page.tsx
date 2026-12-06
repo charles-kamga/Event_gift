@@ -7,14 +7,14 @@ export default async function AdminSettingsPage() {
   const data = await adminService.getDashboardData();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header>
-        <p className="eyebrow">Configuration</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-night sm:text-4xl">
+        <h1 className="text-2xl font-bold tracking-tight text-night sm:text-3xl">
           Identité &amp; paiement
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Personnalisez l&apos;identité de la boutique et les numéros de dépôt Mobile Money.
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+          Personnalisez l&apos;identité commerciale de la boutique et vos numéros WhatsApp / Mobile
+          Money.
         </p>
       </header>
 

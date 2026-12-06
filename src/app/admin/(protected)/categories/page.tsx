@@ -7,14 +7,13 @@ export default async function AdminCategoriesPage() {
   const data = await adminService.getDashboardData();
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <header>
-        <p className="eyebrow">Catalogue</p>
-        <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight text-night sm:text-4xl">
+        <h1 className="text-2xl font-bold tracking-tight text-night sm:text-3xl">
           Catégories
         </h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">
-          Structurez la boutique en univers clairs pour guider vos clients.
+        <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted sm:text-sm">
+          Organisez les univers de la boutique et leur ordre d&apos;apparition.
         </p>
       </header>
 

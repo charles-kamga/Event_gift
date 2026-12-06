@@ -56,18 +56,20 @@ export function StoreSettingsForm({ settings }: StoreSettingsFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      <section className="card p-5 sm:p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-night/5 text-night">
+      <section className="card p-4 sm:p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-night-soft text-night">
             <Building2 className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">Identité de la boutique</h2>
-            <p className="text-xs text-muted">Nom affiché, slogan et emblème officiel.</p>
+            <h2 className="text-base font-bold text-ink sm:text-lg">
+              Identité de la boutique
+            </h2>
+            <p className="text-xs text-muted">Nom commercial, slogan et mention de facture.</p>
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="store-name" className="label">
               Nom commercial
@@ -103,13 +105,13 @@ export function StoreSettingsForm({ settings }: StoreSettingsFormProps) {
               value={logoPath}
               onChange={setLogoPath}
               folder="branding"
-              label="Emblème de la boutique"
+              label="Visuel OpenGraph / Logo officiel"
             />
           </div>
 
           <div className="sm:col-span-2">
             <label htmlFor="invoice-footer" className="label">
-              Mention en pied de facture
+              Mention en pied de facture PDF
             </label>
             <textarea
               id="invoice-footer"
@@ -123,25 +125,25 @@ export function StoreSettingsForm({ settings }: StoreSettingsFormProps) {
         </div>
       </section>
 
-      <section className="card p-5 sm:p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-pale text-gold">
+      <section className="card p-4 sm:p-6">
+        <div className="mb-4 flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-pale text-gold-ink">
             <Phone className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-serif text-xl font-semibold text-ink">
-              Numéros de règlement
+            <h2 className="text-base font-bold text-ink sm:text-lg">
+              WhatsApp &amp; numéros Mobile Money
             </h2>
             <p className="text-xs text-muted">
-              Dépôt privé Orange Money et MTN Mobile Money affichés au client.
+              Coordonnées utilisées pour le conseil client et les dépôts Orange Money / MTN MoMo.
             </p>
           </div>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label htmlFor="whatsapp-phone" className="label">
-              Numéro WhatsApp de la boutique
+              Numéro WhatsApp principal
             </label>
             <input
               id="whatsapp-phone"
@@ -185,7 +187,7 @@ export function StoreSettingsForm({ settings }: StoreSettingsFormProps) {
 
           <div>
             <label htmlFor="mtn-phone" className="label">
-              Numéro MTN MoMo
+              Numéro MTN Mobile Money
             </label>
             <input
               id="mtn-phone"
@@ -200,7 +202,7 @@ export function StoreSettingsForm({ settings }: StoreSettingsFormProps) {
 
           <div>
             <label htmlFor="mtn-name" className="label">
-              Titulaire MTN MoMo
+              Titulaire MTN Mobile Money
             </label>
             <input
               id="mtn-name"
@@ -215,27 +217,21 @@ export function StoreSettingsForm({ settings }: StoreSettingsFormProps) {
       </section>
 
       {error && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-        >
+        <div role="alert" className="alert alert-error">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          {error}
-        </p>
+          <span>{error}</span>
+        </div>
       )}
 
       {message && (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
-        >
+        <div role="status" className="alert alert-success">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          {message}
-        </p>
+          <span>{message}</span>
+        </div>
       )}
 
       <div className="flex justify-end">
-        <button type="submit" disabled={isSaving} className="btn btn-primary btn-md">
+        <button type="submit" disabled={isSaving} className="btn btn-primary btn-lg w-full sm:w-auto">
           {isSaving ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (

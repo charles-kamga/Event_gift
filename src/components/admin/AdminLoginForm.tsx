@@ -3,20 +3,22 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { AlertTriangle, ArrowLeft, Loader2, Lock } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Eye, EyeOff, Loader2, Lock } from 'lucide-react';
 import { signInAdminAction } from '@/modules/admin/admin.actions';
 
 interface AdminLoginFormProps {
   storeName: string;
-  /** Indique si le serveur a bien un `ADMIN_PASSWORD` configure. */
   passwordConfigured: boolean;
 }
 
 export function AdminLoginForm({ storeName, passwordConfigured }: AdminLoginFormProps) {
   const router = useRouter();
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const shortName = storeName.split('—')[0]?.trim() || 'Event Gift';
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,38 +41,34 @@ export function AdminLoginForm({ storeName, passwordConfigured }: AdminLoginForm
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-surface px-4 py-12">
+    <div className="flex min-h-dvh items-center justify-center bg-surface px-4 py-10">
       <div className="w-full max-w-md">
         <div className="text-center">
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-gold/40 bg-white p-2 shadow-[var(--shadow-card)]">
+          <span className="mx-auto flex h-15 w-15 items-center justify-center rounded-2xl border border-gold/40 bg-paper p-2 shadow-[var(--shadow-card)]">
             <img
               src="/brand/event-gift-emblem-transparent.png"
-              alt={storeName}
+              alt=""
+              aria-hidden="true"
               className="h-full w-full object-contain"
             />
           </span>
-          <h1 className="mt-5 font-serif text-3xl font-semibold tracking-tight text-night">
-            Espace Administration
+          <h1 className="mt-4 font-display text-3xl font-semibold text-night">
+            Administration {shortName}
           </h1>
-          <p className="mt-1.5 text-sm font-medium text-muted">{storeName}</p>
+          <p className="mt-1 text-sm text-muted">Accès réservé à la direction de la boutique</p>
         </div>
 
-        <div className="card mt-8 overflow-hidden">
-          <div className="flex items-center justify-center gap-2 border-b border-line bg-night px-6 py-3 text-white">
-            <Lock className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-            <p className="text-xs font-semibold uppercase tracking-wider">
-              Accès restreint · Mot de passe unique
-            </p>
+        <div className="card-elevated mt-7 overflow-hidden">
+          <div className="flex items-center justify-center gap-2 bg-night-deep px-5 py-3 text-white">
+            <Lock className="h-3.5 w-3.5 text-gold-soft" aria-hidden="true" />
+            <p className="text-xs font-semibold">Session sécurisée · Mot de passe unique</p>
           </div>
 
           <div className="p-6 sm:p-7">
             {passwordConfigured ? (
               <form onSubmit={handleSubmit} className="space-y-4">
                 {error && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-800"
-                  >
+                  <div role="alert" className="alert alert-error text-xs">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{error}</span>
                   </div>
@@ -78,61 +76,79 @@ export function AdminLoginForm({ storeName, passwordConfigured }: AdminLoginForm
 
                 <div>
                   <label htmlFor="admin-password" className="label">
-                    Mot de passe
+                    Mot de passe administrateur
                   </label>
-                  <input
-                    id="admin-password"
-                    name="password"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    autoFocus
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    placeholder="••••••••"
-                    className="field"
-                  />
+                  <div className="relative">
+                    <input
+                      id="admin-password"
+                      name="password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      required
+                      autoFocus
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      placeholder="Saisissez le mot de passe"
+                      className="field pr-12"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((prev) => !prev)}
+                      className="absolute right-1 top-1/2 inline-flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-muted hover:bg-surface-warm hover:text-ink"
+                      aria-label={
+                        showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'
+                      }
+                    >
+                      {showPassword ? (
+                        <EyeOff className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <Eye className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isSubmitting || password.length === 0}
-                  className="btn btn-primary btn-md w-full"
+                  className="btn btn-primary btn-lg w-full"
                 >
                   {isSubmitting ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                      Connexion…
+                      Vérification…
                     </>
                   ) : (
-                    'Se connecter'
+                    'Ouvrir la console'
                   )}
                 </button>
               </form>
             ) : (
-              <div className="space-y-4 text-center">
-                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-left text-xs font-medium text-amber-800">
+              <div className="space-y-3">
+                <div className="alert alert-warning text-xs">
                   <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <span>
                     Aucun mot de passe administrateur n&apos;est configuré sur cet environnement.
                   </span>
                 </div>
                 <p className="text-xs leading-relaxed text-muted">
-                  Renseignez la variable <code>ADMIN_PASSWORD</code> dans le fichier{' '}
-                  <code>.env.local</code> puis redémarrez le serveur pour activer la connexion.
+                  Renseignez la variable <code>ADMIN_PASSWORD</code> dans <code>.env.local</code>{' '}
+                  puis redémarrez le serveur.
                 </p>
               </div>
             )}
           </div>
         </div>
 
-        <Link
-          href="/"
-          className="mt-6 inline-flex items-center gap-2 text-sm font-medium text-muted transition-colors hover:text-night"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Retour à la boutique
-        </Link>
+        <div className="mt-5 text-center">
+          <Link
+            href="/"
+            className="inline-flex min-h-11 items-center gap-2 px-3 text-sm font-medium text-muted hover:text-night"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Retour à la boutique
+          </Link>
+        </div>
       </div>
     </div>
   );

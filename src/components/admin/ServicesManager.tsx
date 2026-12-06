@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Gift, Loader2, MapPin, Save, Truck } from 'lucide-react';
+import { Check, Gift, Loader2, MapPin, Save, Truck } from 'lucide-react';
 import {
   updateDeliveryZoneAction,
   updatePackagingOptionAction,
@@ -22,22 +22,22 @@ export function ServicesManager({
   const intercityZones = deliveryZones.filter((zone) => zone.isIntercity);
 
   return (
-    <div className="space-y-10">
-      <section>
-        <header className="mb-4 flex items-start gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-gold-pale text-gold">
+    <div className="space-y-8 sm:space-y-10">
+      <section className="space-y-4">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gold-pale text-gold-ink">
             <Gift className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-ink">
-              Emballage cadeau matriciel
+            <h2 className="text-lg font-bold text-ink sm:text-xl">
+              Grille d&apos;emballage cadeau matriciel
             </h2>
-            <p className="mt-1 text-sm text-muted">
-              Les tarifs s&apos;appliquent selon le format de chaque produit (petit, moyen,
-              grand).
+            <p className="mt-0.5 text-xs leading-relaxed text-muted sm:text-sm">
+              Tarifs entiers en FCFA selon le format de chaque produit (petit, moyen, grand).
             </p>
           </div>
-        </header>
+        </div>
+
         <div className="grid gap-4 lg:grid-cols-2">
           {packagingOptions.map((option) => (
             <PackagingCard key={option.id} option={option} />
@@ -45,26 +45,22 @@ export function ServicesManager({
         </div>
       </section>
 
-      <section>
-        <header className="mb-4 flex items-start gap-3">
-          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-night/5 text-night">
+      <section className="space-y-5">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-night-soft text-night">
             <Truck className="h-5 w-5" aria-hidden="true" />
           </span>
           <div>
-            <h2 className="font-serif text-2xl font-semibold text-ink">
-              Zones de livraison
-            </h2>
-            <p className="mt-1 text-sm text-muted">
-              Les zones hors-ville sont automatiquement bloquées si le panier contient un
+            <h2 className="text-lg font-bold text-ink sm:text-xl">Zones de livraison</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-muted sm:text-sm">
+              Les zones hors-ville sont automatiquement désactivées pour tout panier contenant un
               article fragile.
             </p>
           </div>
-        </header>
-
-        <ZoneGroup title="Yaoundé & retrait" zones={cityZones} />
-        <div className="mt-6">
-          <ZoneGroup title="Hors-ville" zones={intercityZones} />
         </div>
+
+        <ZoneGroup title="Yaoundé & retrait sur place" zones={cityZones} />
+        <ZoneGroup title="Expéditions hors-ville (Cameroun)" zones={intercityZones} />
       </section>
     </div>
   );
@@ -72,11 +68,11 @@ export function ServicesManager({
 
 function ZoneGroup({ title, zones }: { title: string; zones: DeliveryZoneDTO[] }) {
   return (
-    <div>
-      <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted">
+    <div className="space-y-3">
+      <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
         <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
         {title}
-      </p>
+      </h3>
       <div className="grid gap-4 lg:grid-cols-2">
         {zones.map((zone) => (
           <ZoneCard key={zone.id} zone={zone} />
@@ -102,6 +98,15 @@ function PackagingCard({ option }: { option: PackagingOptionDTO }) {
   const [isActive, setIsActive] = useState(option.isActive);
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [error, setError] = useState<string | null>(null);
+
+  const isDirty =
+    name !== option.name ||
+    description !== option.description ||
+    small !== String(option.priceSmallXaf) ||
+    medium !== String(option.priceMediumXaf) ||
+    large !== String(option.priceLargeXaf) ||
+    supportsGiftMessage !== option.supportsGiftMessage ||
+    isActive !== option.isActive;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -142,59 +147,90 @@ function PackagingCard({ option }: { option: PackagingOptionDTO }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1">
+    <form onSubmit={handleSubmit} className="card space-y-4 p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="badge badge-night">{option.code}</span>
+        {isDirty && state === 'idle' && (
+          <span className="badge badge-gold">Non enregistré</span>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <div>
+          <label htmlFor={`pkg-name-${option.id}`} className="label">
+            Libellé de la formule
+          </label>
           <input
-            aria-label="Nom de l'option d'emballage"
+            id={`pkg-name-${option.id}`}
             value={name}
             onChange={(event) => setName(event.target.value)}
-            className="w-full border-0 bg-transparent p-0 font-serif text-lg font-semibold text-ink focus:outline-none"
+            className="field"
             required
             minLength={2}
           />
-          <input
-            aria-label="Description de l'option d'emballage"
+        </div>
+
+        <div>
+          <label htmlFor={`pkg-desc-${option.id}`} className="label">
+            Description
+          </label>
+          <textarea
+            id={`pkg-desc-${option.id}`}
+            rows={2}
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            className="mt-1 w-full border-0 bg-transparent p-0 text-xs text-muted focus:outline-none"
+            className="field resize-none"
             maxLength={300}
           />
         </div>
-        <span className="badge bg-night/5 text-night">{option.code}</span>
+
+        <div className="grid grid-cols-3 gap-2.5">
+          <PriceField
+            id={`pkg-sm-${option.id}`}
+            label="Petit (FCFA)"
+            value={small}
+            onChange={setSmall}
+          />
+          <PriceField
+            id={`pkg-md-${option.id}`}
+            label="Moyen (FCFA)"
+            value={medium}
+            onChange={setMedium}
+          />
+          <PriceField
+            id={`pkg-lg-${option.id}`}
+            label="Grand (FCFA)"
+            value={large}
+            onChange={setLarge}
+          />
+        </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <PriceField label="Petit" value={small} onChange={setSmall} />
-        <PriceField label="Moyen" value={medium} onChange={setMedium} />
-        <PriceField label="Grand" value={large} onChange={setLarge} />
-      </div>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap gap-4">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={supportsGiftMessage}
-              onChange={(event) => setSupportsGiftMessage(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-line text-night focus:ring-night"
-            />
-            Carte de vœux
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(event) => setIsActive(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-line text-night focus:ring-night"
-            />
-            Actif
-          </label>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <MiniSwitch
+            label="Carte de vœux"
+            checked={supportsGiftMessage}
+            onChange={setSupportsGiftMessage}
+          />
+          <MiniSwitch label="Formule active" checked={isActive} onChange={setIsActive} />
         </div>
 
-        <button type="submit" disabled={state === 'saving'} className="btn btn-outline btn-sm">
+        <button
+          type="submit"
+          disabled={state === 'saving'}
+          className={`btn btn-md ${
+            state === 'saved'
+              ? 'btn-gold confirm-pulse'
+              : isDirty
+                ? 'btn-primary'
+                : 'btn-outline'
+          }`}
+        >
           {state === 'saving' ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : state === 'saved' ? (
+            <Check className="h-4 w-4 icon-swap" aria-hidden="true" />
           ) : (
             <Save className="h-4 w-4" aria-hidden="true" />
           )}
@@ -203,7 +239,7 @@ function PackagingCard({ option }: { option: PackagingOptionDTO }) {
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-rose-600">
+        <p role="alert" className="alert alert-error text-xs">
           {error}
         </p>
       )}
@@ -220,6 +256,13 @@ function ZoneCard({ zone }: { zone: DeliveryZoneDTO }) {
   const [isActive, setIsActive] = useState(zone.isActive);
   const [state, setState] = useState<'idle' | 'saving' | 'saved'>('idle');
   const [error, setError] = useState<string | null>(null);
+
+  const isDirty =
+    zoneName !== zone.zoneName ||
+    hint !== zone.neighborhoodsHint ||
+    fee !== String(zone.feeXaf) ||
+    isIntercity !== zone.isIntercity ||
+    isActive !== zone.isActive;
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -246,61 +289,81 @@ function ZoneCard({ zone }: { zone: DeliveryZoneDTO }) {
       router.refresh();
       window.setTimeout(() => setState('idle'), 1800);
     } else {
+      setState('idle');
       setError(result.error);
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} className="card p-5">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <input
-            aria-label="Nom de la zone"
-            value={zoneName}
-            onChange={(event) => setZoneName(event.target.value)}
-            className="w-full border-0 bg-transparent p-0 font-serif text-lg font-semibold text-ink focus:outline-none"
-            required
-            minLength={2}
+    <form onSubmit={handleSubmit} className="card space-y-4 p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-2">
+        <span className="badge badge-muted">{zone.code}</span>
+        {isDirty && state === 'idle' && (
+          <span className="badge badge-gold">Non enregistré</span>
+        )}
+      </div>
+
+      <div className="space-y-3">
+        <div className="grid gap-3 sm:grid-cols-[1fr_140px]">
+          <div>
+            <label htmlFor={`zone-name-${zone.id}`} className="label">
+              Nom de la zone
+            </label>
+            <input
+              id={`zone-name-${zone.id}`}
+              value={zoneName}
+              onChange={(event) => setZoneName(event.target.value)}
+              className="field"
+              required
+              minLength={2}
+            />
+          </div>
+
+          <PriceField
+            id={`zone-fee-${zone.id}`}
+            label="Frais (FCFA)"
+            value={fee}
+            onChange={setFee}
           />
-          <input
-            aria-label="Quartiers desservis"
+        </div>
+
+        <div>
+          <label htmlFor={`zone-hint-${zone.id}`} className="label">
+            Quartiers ou villes desservis
+          </label>
+          <textarea
+            id={`zone-hint-${zone.id}`}
+            rows={2}
             value={hint}
             onChange={(event) => setHint(event.target.value)}
-            className="mt-1 w-full border-0 bg-transparent p-0 text-xs text-muted focus:outline-none"
-            placeholder="Quartiers desservis…"
+            className="field resize-none"
+            placeholder="Ex. Bastos, Essos, Omnisports…"
             maxLength={300}
           />
         </div>
-        <span className="badge bg-night/5 text-night">{zone.code}</span>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-end gap-4">
-        <div className="w-32">
-          <PriceField label="Frais FCFA" value={fee} onChange={setFee} />
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
+        <div className="flex flex-wrap items-center gap-3">
+          <MiniSwitch label="Hors-ville" checked={isIntercity} onChange={setIsIntercity} />
+          <MiniSwitch label="Zone active" checked={isActive} onChange={setIsActive} />
         </div>
-        <div className="flex flex-1 flex-wrap gap-4 pb-2">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={isIntercity}
-              onChange={(event) => setIsIntercity(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-line text-night focus:ring-night"
-            />
-            Hors-ville
-          </label>
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={isActive}
-              onChange={(event) => setIsActive(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-line text-night focus:ring-night"
-            />
-            Active
-          </label>
-        </div>
-        <button type="submit" disabled={state === 'saving'} className="btn btn-outline btn-sm">
+
+        <button
+          type="submit"
+          disabled={state === 'saving'}
+          className={`btn btn-md ${
+            state === 'saved'
+              ? 'btn-gold confirm-pulse'
+              : isDirty
+                ? 'btn-primary'
+                : 'btn-outline'
+          }`}
+        >
           {state === 'saving' ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : state === 'saved' ? (
+            <Check className="h-4 w-4 icon-swap" aria-hidden="true" />
           ) : (
             <Save className="h-4 w-4" aria-hidden="true" />
           )}
@@ -309,7 +372,7 @@ function ZoneCard({ zone }: { zone: DeliveryZoneDTO }) {
       </div>
 
       {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-rose-600">
+        <p role="alert" className="alert alert-error text-xs">
           {error}
         </p>
       )}
@@ -318,28 +381,64 @@ function ZoneCard({ zone }: { zone: DeliveryZoneDTO }) {
 }
 
 function PriceField({
+  id,
   label,
   value,
   onChange,
 }: {
+  id: string;
   label: string;
   value: string;
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="block">
-      <span className="mb-1 block text-[10px] font-semibold uppercase tracking-wider text-muted">
+    <div>
+      <label htmlFor={id} className="label text-xs">
         {label}
-      </span>
+      </label>
       <input
+        id={id}
         type="number"
         min={0}
         step={1}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="field py-2 tabular-nums"
+        className="field px-3 tabular-nums"
         required
       />
-    </label>
+    </div>
+  );
+}
+
+function MiniSwitch({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (value: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      onClick={() => onChange(!checked)}
+      className="inline-flex min-h-11 items-center gap-2 rounded-lg px-1.5 text-xs font-semibold text-ink hover:bg-surface-warm"
+    >
+      <span
+        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${
+          checked ? 'bg-night' : 'bg-line-strong'
+        }`}
+      >
+        <span
+          className={`inline-block h-3.5 w-3.5 rounded-full bg-white transition-transform ${
+            checked ? 'translate-x-4.5' : 'translate-x-1'
+          }`}
+        />
+      </span>
+      <span>{label}</span>
+    </button>
   );
 }
