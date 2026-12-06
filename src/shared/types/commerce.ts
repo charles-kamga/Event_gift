@@ -1,5 +1,9 @@
 import type { OrderStatus, PaymentOperator, PaymentStatus } from '@/shared/domain/order-state';
 import type { PackagingQuality, ProductSizeTier } from '@/shared/domain/packaging-matrix';
+import type {
+  ItemPackagingSizeChoice,
+  PackagingMotifCode,
+} from '@/shared/domain/packaging-motifs';
 
 export interface StoreSettingsDTO {
   id: number;
@@ -78,6 +82,8 @@ export interface OrderItemDTO {
   productNameSnapshot: string;
   sizeTierSnapshot: ProductSizeTier;
   isFragileSnapshot: boolean;
+  packagingSizeSnapshot: ItemPackagingSizeChoice;
+  packagingMotifSnapshot: string | null;
   packagingFeeXaf: number;
   unitPriceXaf: number;
   quantity: number;
@@ -154,4 +160,6 @@ export interface CartItem {
   isWeddingGift: boolean;
   imagePath: string | null;
   quantity: number;
+  packagingSize?: ItemPackagingSizeChoice;
+  packagingMotifCode?: PackagingMotifCode | null;
 }

@@ -17,6 +17,7 @@ import {
   type PackagingQuality,
   type ProductSizeTier,
 } from '@/shared/domain/packaging-matrix';
+import type { ItemPackagingSizeChoice } from '@/shared/domain/packaging-motifs';
 import { resolveWhatsAppPhoneFromEnv } from '@/shared/domain/phone-cm';
 import {
   assertLocalFallbackAllowed,
@@ -152,6 +153,12 @@ function mapDeliveryZoneRow(row: Record<string, unknown>): DeliveryZoneDTO {
   };
 }
 
+function toItemPackagingSize(raw: unknown): ItemPackagingSizeChoice {
+  const upper = String(raw ?? 'NONE').toUpperCase();
+  if (upper === 'SMALL' || upper === 'MEDIUM' || upper === 'LARGE') return upper;
+  return 'NONE';
+}
+
 function mapOrderItemRow(row: Record<string, unknown>): OrderItemDTO {
   return {
     id: String(row.id),
@@ -160,6 +167,10 @@ function mapOrderItemRow(row: Record<string, unknown>): OrderItemDTO {
     productNameSnapshot: String(row.product_name_snapshot),
     sizeTierSnapshot: toSizeTier(row.size_tier_snapshot),
     isFragileSnapshot: Boolean(row.is_fragile_snapshot),
+    packagingSizeSnapshot: toItemPackagingSize(row.packaging_size_snapshot),
+    packagingMotifSnapshot: row.packaging_motif_snapshot
+      ? String(row.packaging_motif_snapshot)
+      : null,
     packagingFeeXaf:
       row.packaging_fee_xaf !== undefined && row.packaging_fee_xaf !== null
         ? toIntXaf(row.packaging_fee_xaf)
@@ -867,6 +878,8 @@ export const commerceRepo = {
       productNameSnapshot: string;
       sizeTierSnapshot: ProductSizeTier;
       isFragileSnapshot: boolean;
+      packagingSizeSnapshot: ItemPackagingSizeChoice;
+      packagingMotifSnapshot: string | null;
       packagingFeeXaf: number;
       unitPriceXaf: number;
       quantity: number;
@@ -905,6 +918,8 @@ export const commerceRepo = {
           product_name_snapshot: item.productNameSnapshot,
           size_tier_snapshot: item.sizeTierSnapshot,
           is_fragile_snapshot: item.isFragileSnapshot,
+          packaging_size_snapshot: item.packagingSizeSnapshot,
+          packaging_motif_snapshot: item.packagingMotifSnapshot,
           packaging_fee_xaf: item.packagingFeeXaf,
           unit_price_xaf: item.unitPriceXaf,
           quantity: item.quantity,
@@ -1284,6 +1299,61 @@ export const commerceRepo = {
 
     const refreshed = await this.getOrderById(orderId, scope);
     if (!refreshed) throw new Error('Commande introuvable après transition.');
+    return refreshed;
+  },
+
+  async updateOrderItemPackagingFees(
+    orderId: string,
+    feesByItemId: Record<string, number>,
+    scope: RepoClientScope = 'service',
+    deliveryFeeXaf?: number
+  ): Promise<AdminOrderDTO> {
+    if (!isSupabaseConfigured() || (scope === 'service' && !isSupabaseServiceConfigured())) {
+      assertLocalFallbackAllowed('updateOrderItemPackagingFees');
+      return localStore.updateOrderItemPackagingFees(orderId, feesByItemId, deliveryFeeXaf);
+    }
+
+    const client = await getPrivilegedClient(scope);
+    const current = await this.getOrderById(orderId, scope);
+    if (!current) throw new Error('Commande introuvable.');
+
+    let totalPackaging = MoneyXAF.zero();
+    for (const item of current.items) {
+      const nextFee = feesByItemId[item.id];
+      const feeMoney =
+        nextFee !== undefined ? MoneyXAF.of(nextFee) : MoneyXAF.of(item.packagingFeeXaf);
+      totalPackaging = totalPackaging.add(feeMoney);
+      if (nextFee !== undefined && nextFee !== item.packagingFeeXaf) {
+        const { error: itemErr } = await client
+          .from('order_items')
+          .update({ packaging_fee_xaf: feeMoney.toNumber() })
+          .eq('id', item.id)
+          .eq('order_id', orderId);
+        if (itemErr) throw new Error(itemErr.message);
+      }
+    }
+
+    const deliveryMoney =
+      deliveryFeeXaf !== undefined
+        ? MoneyXAF.of(deliveryFeeXaf)
+        : MoneyXAF.of(current.deliveryFeeXaf);
+
+    const total = MoneyXAF.of(current.subtotalXaf)
+      .add(totalPackaging)
+      .add(deliveryMoney);
+
+    const { error: orderErr } = await client
+      .from('orders')
+      .update({
+        packaging_fee_xaf: totalPackaging.toNumber(),
+        delivery_fee_xaf: deliveryMoney.toNumber(),
+        total_xaf: total.toNumber(),
+      })
+      .eq('id', orderId);
+    if (orderErr) throw new Error(orderErr.message);
+
+    const refreshed = await this.getOrderById(orderId, scope);
+    if (!refreshed) throw new Error('Commande introuvable après mise à jour emballage.');
     return refreshed;
   },
 

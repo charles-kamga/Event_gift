@@ -17,6 +17,7 @@ import {
   type PaymentStatus,
 } from '@/shared/domain/order-state';
 import type { PackagingQuality, ProductSizeTier } from '@/shared/domain/packaging-matrix';
+import type { ItemPackagingSizeChoice } from '@/shared/domain/packaging-motifs';
 import { generateInvoiceNumber, generateOrderNumber } from '@/shared/security/crypto';
 import { isTestRuntime } from '@/shared/supabase/config';
 import type {
@@ -625,6 +626,8 @@ export const localStore = {
       productNameSnapshot: string;
       sizeTierSnapshot: ProductSizeTier;
       isFragileSnapshot: boolean;
+      packagingSizeSnapshot: ItemPackagingSizeChoice;
+      packagingMotifSnapshot: string | null;
       packagingFeeXaf: number;
       unitPriceXaf: number;
       quantity: number;
@@ -690,6 +693,8 @@ export const localStore = {
         productNameSnapshot: item.productNameSnapshot,
         sizeTierSnapshot: item.sizeTierSnapshot,
         isFragileSnapshot: item.isFragileSnapshot,
+        packagingSizeSnapshot: item.packagingSizeSnapshot,
+        packagingMotifSnapshot: item.packagingMotifSnapshot,
         packagingFeeXaf: item.packagingFeeXaf,
         unitPriceXaf: item.unitPriceXaf,
         quantity: item.quantity,
@@ -699,6 +704,51 @@ export const localStore = {
 
     persistState(state);
     return { orderId, order: buildPublicOrder(state, orderRecord) };
+  },
+
+  updateOrderItemPackagingFees(
+    orderId: string,
+    feesByItemId: Record<string, number>,
+    deliveryFeeXaf?: number
+  ): AdminOrderDTO {
+    const state = loadState();
+    const orderIdx = state.orders.findIndex((o) => o.id === orderId);
+    if (orderIdx === -1) throw new Error('Commande introuvable.');
+
+    const order = state.orders[orderIdx]!;
+    let totalPackaging = MoneyXAF.zero();
+
+    for (let i = 0; i < state.orderItems.length; i += 1) {
+      const item = state.orderItems[i]!;
+      if (item.orderId !== orderId) continue;
+      const nextFee = feesByItemId[item.id];
+      const feeMoney =
+        nextFee !== undefined ? MoneyXAF.of(nextFee) : MoneyXAF.of(item.packagingFeeXaf);
+      state.orderItems[i] = {
+        ...item,
+        packagingFeeXaf: feeMoney.toNumber(),
+      };
+      totalPackaging = totalPackaging.add(feeMoney);
+    }
+
+    const deliveryMoney =
+      deliveryFeeXaf !== undefined
+        ? MoneyXAF.of(deliveryFeeXaf)
+        : MoneyXAF.of(order.deliveryFeeXaf);
+
+    const total = MoneyXAF.of(order.subtotalXaf)
+      .add(totalPackaging)
+      .add(deliveryMoney);
+
+    state.orders[orderIdx] = {
+      ...order,
+      packagingFeeXaf: totalPackaging.toNumber(),
+      deliveryFeeXaf: deliveryMoney.toNumber(),
+      totalXaf: total.toNumber(),
+      updatedAt: new Date().toISOString(),
+    };
+    persistState(state);
+    return buildAdminOrder(state, state.orders[orderIdx]!);
   },
 
   createPaymentAttempt(input: {
