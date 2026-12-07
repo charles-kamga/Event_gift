@@ -29,10 +29,15 @@ export function AddToCartButton({
   className = '',
   label = 'Ajouter',
 }: AddToCartButtonProps) {
-  const { addItem } = useCart();
+  const { items, addItem } = useCart();
   const [added, setAdded] = useState(false);
+  const isInCart = items.some((item) => item.productId === product.id);
+  const showAdded = isInCart || added;
 
   function handleAdd() {
+    if (isInCart) {
+      return;
+    }
     addItem(product, quantity);
     setAdded(true);
     window.setTimeout(() => setAdded(false), 1400);
@@ -42,14 +47,15 @@ export function AddToCartButton({
     <button
       type="button"
       onClick={handleAdd}
-      className={`btn ${added ? 'btn-gold confirm-pulse' : 'btn-primary'} ${
+      disabled={isInCart}
+      className={`btn ${showAdded ? 'btn-gold confirm-pulse' : 'btn-primary'} ${
         compactOnMobile
           ? 'h-11 w-11 shrink-0 px-0 sm:w-auto sm:px-4'
           : 'btn-md'
-      } ${className}`}
-      aria-label={added ? `${product.name} ajouté au panier` : `Ajouter ${product.name} au panier`}
+      } ${isInCart ? 'cursor-default' : ''} ${className}`}
+      aria-label={showAdded ? `${product.name} déjà dans le panier` : `Ajouter ${product.name} au panier`}
     >
-      {added ? (
+      {showAdded ? (
         <>
           <Check className="h-4 w-4 icon-swap" aria-hidden="true" />
           <span className={compactOnMobile ? 'hidden sm:inline' : ''}>Ajouté</span>

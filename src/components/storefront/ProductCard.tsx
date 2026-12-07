@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Package, ShieldAlert } from 'lucide-react';
 import type { ProductDTO } from '@/shared/types/commerce';
+import { AddToCartButton } from './AddToCartButton';
 import { PriceDisplay } from './PriceDisplay';
 
 interface ProductCardProps {
@@ -50,9 +51,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
             <PriceDisplay amountXaf={product.unitPriceXaf} size="md" className="block" />
           </div>
 
-          <Link href={`/produit/${product.slug}`} className="btn btn-primary btn-sm shrink-0">
-            Choisir
-          </Link>
+          <AddToCartButton product={product} compactOnMobile />
         </div>
       </div>
     </article>
