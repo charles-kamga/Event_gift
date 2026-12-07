@@ -26,7 +26,11 @@ import {
 } from '@/shared/security/webp';
 import { getAppBaseUrl, isSupabaseServiceConfigured } from '@/shared/supabase/config';
 import { createSupabaseServiceClient } from '@/shared/supabase/server';
-import type { AdminOrderDTO, PublicOrderDTO } from '@/shared/types/commerce';
+import type {
+  AdminOrderDTO,
+  CheckoutOrderSummaryDTO,
+  PublicOrderDTO,
+} from '@/shared/types/commerce';
 import {
   buildWhatsAppCheckoutMessage,
   buildWhatsAppShareUrl,
@@ -73,9 +77,22 @@ export class OrderStateConflictError extends Error {
 export interface CheckoutResult {
   trackingToken: string;
   order: PublicOrderDTO;
+  storeName: string;
+  wantsDelivery: boolean;
   whatsappUrl: string;
   whatsappMessage: string;
   idempotent?: boolean;
+}
+
+export function toCheckoutOrderSummary(order: PublicOrderDTO): CheckoutOrderSummaryDTO {
+  return {
+    orderNumber: order.orderNumber,
+    subtotalXaf: order.subtotalXaf,
+    totalXaf: order.totalXaf,
+    status: order.status,
+    createdAt: order.createdAt,
+    items: order.items,
+  };
 }
 
 export interface RetryPaymentResult {
@@ -315,7 +332,6 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
 
   processedCheckoutIdempotencyKeys.add(data.idempotencyKey);
 
-  const trackingUrl = `${getAppBaseUrl()}/suivi/${token}`;
   const whatsappMessage = buildWhatsAppCheckoutMessage({
     orderNumber: order.orderNumber,
     items: loadedProducts.map((item) => {
@@ -338,13 +354,14 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
     customerName: data.customerName,
     wantsDelivery: data.wantsDelivery,
     customerNote: data.customerNote,
-    trackingUrl,
   });
   const whatsappUrl = buildWhatsAppShareUrl(whatsappMessage, storeSettings.whatsappPhone);
 
   return {
     trackingToken: token,
     order,
+    storeName: storeSettings.storeName,
+    wantsDelivery: Boolean(data.wantsDelivery),
     whatsappUrl,
     whatsappMessage,
   };
@@ -353,7 +370,8 @@ export async function createWhatsAppOrder(rawInput: unknown): Promise<CheckoutRe
 export const createGuestOrderAndInitiatePayment = createWhatsAppOrder;
 
 /**
- * Recupere la vue publique d'une commande a partir du tracking_token en clair (RG-08).
+ * Recupere une commande interne a partir du tracking_token en clair (RG-08).
+ * Reserve aux pages/API internes authentifiees par session gestionnaire.
  */
 export async function getPublicOrderByToken(token: string): Promise<PublicOrderDTO | null> {
   if (!isValidTrackingTokenFormat(token)) {
@@ -362,6 +380,21 @@ export async function getPublicOrderByToken(token: string): Promise<PublicOrderD
   const tokenHash = hashTrackingToken(token);
   const found = await commerceRepo.getOrderByTrackingTokenHash(tokenHash);
   return found ? found.order : null;
+}
+
+/**
+ * Recupere une commande interne par identifiant UUID ou par tracking_token en clair.
+ */
+export async function getInternalOrderByTokenOrId(
+  tokenOrId: string
+): Promise<{ id: string; order: PublicOrderDTO; token: string | null } | null> {
+  if (isValidTrackingTokenFormat(tokenOrId)) {
+    const tokenHash = hashTrackingToken(tokenOrId);
+    const found = await commerceRepo.getOrderByTrackingTokenHash(tokenHash);
+    return found ? { id: found.id, order: found.order, token: tokenOrId } : null;
+  }
+  const byId = await commerceRepo.getOrderById(tokenOrId, 'service');
+  return byId ? { id: byId.id, order: byId, token: null } : null;
 }
 
 /**

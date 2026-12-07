@@ -45,7 +45,6 @@ export function buildWhatsAppCheckoutMessage(params: {
   customerName: string;
   wantsDelivery?: boolean;
   customerNote?: string | null;
-  trackingUrl?: string | null;
 }): string {
   const lines: string[] = [
     'Bonjour ! 🎁',
@@ -77,13 +76,6 @@ export function buildWhatsAppCheckoutMessage(params: {
     lines.push(`Note : ${params.customerNote.trim()}`);
   }
 
-  // Lien de récapitulatif isole sur sa propre ligne : le lien doit rester
-  // intacts et cliquable dans WhatsApp (aucun texte colle a l'URL).
-  if (params.trackingUrl) {
-    lines.push('Récapitulatif :');
-    lines.push(params.trackingUrl);
-  }
-
   lines.push('');
   lines.push('Merci de m’indiquer la suite pour finaliser le règlement.');
 
@@ -93,13 +85,11 @@ export function buildWhatsAppCheckoutMessage(params: {
 export function buildOrderWhatsAppMessage(params: {
   orderNumber: string;
   totalXaf: number;
-  trackingUrl: string;
+  storeName?: string;
 }): string {
   return [
     `Bonjour ! 🎁`,
-    `Récapitulatif de commande ${params.orderNumber}`,
-    `Total des articles : ${formatXAF(params.totalXaf)} (hors emballage et livraison)`,
-    `Lien récapitulatif :`,
-    params.trackingUrl,
+    `Suivi de votre commande ${params.orderNumber}${params.storeName ? ` — ${params.storeName}` : ''}`,
+    `Total des articles : ${formatXAF(params.totalXaf)} (hors emballage et livraison).`,
   ].join('\n');
 }

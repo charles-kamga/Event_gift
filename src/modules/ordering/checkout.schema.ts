@@ -78,6 +78,7 @@ export const checkoutSchema = z
       .min(32, "Clé d'idempotence invalide (minimum 32 caractères / UUID requis).")
       .max(128, "Clé d'idempotence trop longue.")
       .regex(/^[a-zA-Z0-9_-]+$/, "Format de clé d'idempotence invalide."),
+    website: z.string().max(200).optional(),
   })
   .strip();
 
@@ -104,6 +105,7 @@ export const retryPaymentSchema = z
       .min(32, "Clé d'idempotence invalide (minimum 32 caractères / UUID requis).")
       .max(128, "Clé d'idempotence trop longue.")
       .regex(/^[a-zA-Z0-9_-]+$/, "Format de clé d'idempotence invalide."),
+    website: z.string().max(200).optional(),
   })
   .strip();
 
