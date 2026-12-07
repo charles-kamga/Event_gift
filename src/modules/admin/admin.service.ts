@@ -10,8 +10,8 @@ import {
   type OrderStatus,
 } from '@/shared/domain/order-state';
 import type { ProductSizeTier } from '@/shared/domain/packaging-matrix';
-import { isSupabaseConfigured } from '@/shared/supabase/config';
-import { createSupabaseServerClient } from '@/shared/supabase/server';
+import { isSupabaseConfigured, isSupabaseServiceConfigured } from '@/shared/supabase/config';
+import { createSupabaseServerClient, createSupabaseServiceClient } from '@/shared/supabase/server';
 import type {
   AdminOrderDTO,
   CategoryDTO,
@@ -156,7 +156,9 @@ export async function uploadWebpImageBuffer(
   }
 
   if (isSupabaseConfigured()) {
-    const client = await createSupabaseServerClient();
+    const client = isSupabaseServiceConfigured()
+      ? createSupabaseServiceClient()
+      : await createSupabaseServerClient();
     const safePrefix = slugifyProductName(filenameHint).slice(0, 40);
     const uniqueSuffix = `${Date.now()}-${crypto.randomBytes(4).toString('hex')}`;
     const objectPath = `${folder}/${safePrefix}-${uniqueSuffix}.webp`;

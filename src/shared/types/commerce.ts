@@ -149,6 +149,28 @@ export interface AdminOrderDTO extends PublicOrderDTO {
   stockReleased: boolean;
 }
 
+/** Resume public minimal renvoye au client lors du checkout (sans trackingToken) */
+export interface CheckoutOrderSummaryDTO {
+  orderNumber: string;
+  subtotalXaf: number;
+  totalXaf: number;
+  status: OrderStatus;
+  createdAt: string;
+  items: OrderItemDTO[];
+}
+
+/** Metadonnees d'une session administrative active (sans tokenHash ni secret) */
+export interface AdminSessionInfoDTO {
+  id: string;
+  label: string;
+  userAgent: string | null;
+  ipHint: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  isCurrent?: boolean;
+}
+
 /** Element du panier client (prix indicatif, toujours recalcule cote serveur a la commande) */
 export interface CartItem {
   productId: string;

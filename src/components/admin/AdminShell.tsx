@@ -112,7 +112,7 @@ export function AdminShell({
     pathname.startsWith('/admin/categories') ||
     pathname.startsWith('/admin/parametres');
 
-  const isPreview = session.mode === 'local-dev-preview';
+  const isPreview = session.mode === 'test-preview';
 
   return (
     <div className="min-h-dvh bg-surface lg:flex">

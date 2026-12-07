@@ -4,28 +4,40 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import {
   ADMIN_SESSION_COOKIE,
+  ADMIN_SESSION_TOUCH_INTERVAL_MS,
+  ADMIN_SESSION_TTL_SECONDS,
+  hashAdminSessionSecret,
   isAdminPasswordConfigured,
-  verifyAdminSessionToken,
+  parseAndVerifyAdminSessionCookie,
 } from '@/shared/auth/admin-session';
-import { isStrictProductionRuntime } from '@/shared/supabase/config';
+import { commerceRepo } from '@/shared/data/repository';
+import { isStrictProductionRuntime, isTestRuntime } from '@/shared/supabase/config';
 
-export type AdminAuthMode = 'env-password' | 'local-dev-preview';
+export type AdminAuthMode = 'session-db' | 'test-preview';
 
 export interface AdminSession {
+  sessionId: string;
   userId: string;
   email: string;
   role: 'owner';
   mode: AdminAuthMode;
+  expiresAt?: string;
+  lastSeenAt?: string;
 }
 
-/** Identite affichee dans la console : volontairement generique (pas de compte). */
 const ADMIN_DISPLAY_EMAIL = 'admin@event-gift.cm';
+
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const SOFT_LOCK_THRESHOLD = 5;
+const SOFT_LOCK_DURATION_MS = 5 * 60 * 1000;
+const HARD_LOCK_THRESHOLD = 10;
+const HARD_LOCK_DURATION_MS = 15 * 60 * 1000;
 
 export class UnauthorizedOwnerError extends Error {
   public readonly code = 'UNAUTHORIZED_OWNER';
 
   constructor(
-    message = 'Accès refusé : espace strictement réservé au compte administrateur.'
+    message = 'Accès refusé : espace strictement réservé au gestionnaire de la boutique.'
   ) {
     super(message);
     this.name = 'UnauthorizedOwnerError';
@@ -33,7 +45,6 @@ export class UnauthorizedOwnerError extends Error {
 }
 
 function isProductionRuntime(): boolean {
-  // `NODE_ENV === 'production'` couvre aussi la phase de build (pages dynamiques).
   return isStrictProductionRuntime() || process.env.NODE_ENV === 'production';
 }
 
@@ -54,22 +65,55 @@ export function verifyAdminPassword(candidate: string): boolean {
 }
 
 /* ------------------------------------------------------------------ */
-/* Limitation des tentatives de connexion : DESACTIVEE (dev)          */
+/* Protection persistante contre le brute-force (Supabase + localStore) */
 /* ------------------------------------------------------------------ */
 
-/** Retourne toujours 0 (pas de delai). */
-export function getAdminLoginRetryDelaySeconds(_clientKey: string, _nowMs = Date.now()): number {
-  return 0;
+export async function getAdminLoginRetryDelaySeconds(
+  clientKey: string,
+  nowMs = Date.now()
+): Promise<number> {
+  const attempt = await commerceRepo.getAdminLoginAttempt(clientKey);
+  if (!attempt || !attempt.lockedUntil) {
+    return 0;
+  }
+  const lockedUntilMs = Date.parse(attempt.lockedUntil);
+  if (!Number.isFinite(lockedUntilMs) || lockedUntilMs <= nowMs) {
+    return 0;
+  }
+  return Math.max(1, Math.ceil((lockedUntilMs - nowMs) / 1000));
 }
 
-/** No-op : n'enregistre rien. */
-export function recordFailedAdminLogin(_clientKey: string, _nowMs = Date.now()): void {
-  // Désactivé
+export async function recordFailedAdminLogin(
+  clientKey: string,
+  nowMs = Date.now()
+): Promise<void> {
+  const nowIso = new Date(nowMs).toISOString();
+  const existing = await commerceRepo.getAdminLoginAttempt(clientKey);
+
+  const windowExpired =
+    !existing || nowMs - Date.parse(existing.firstFailedAt) > LOGIN_WINDOW_MS;
+
+  const failureCount = windowExpired ? 1 : existing.failureCount + 1;
+  const firstFailedAt = windowExpired ? nowIso : existing.firstFailedAt;
+
+  let lockedUntil: string | null = null;
+  if (failureCount >= HARD_LOCK_THRESHOLD) {
+    lockedUntil = new Date(nowMs + HARD_LOCK_DURATION_MS).toISOString();
+  } else if (failureCount >= SOFT_LOCK_THRESHOLD) {
+    lockedUntil = new Date(nowMs + SOFT_LOCK_DURATION_MS).toISOString();
+  }
+
+  await commerceRepo.upsertAdminLoginAttempt({
+    clientKey,
+    failureCount,
+    firstFailedAt,
+    lockedUntil,
+    updatedAt: nowIso,
+  });
 }
 
-/** No-op. */
-export function clearAdminLoginAttempts(_clientKey: string): void {
-  // Désactivé
+export async function clearAdminLoginAttempts(clientKey: string): Promise<void> {
+  await commerceRepo.clearAdminLoginAttempt(clientKey);
 }
 
 /** Extraction best-effort de l'adresse cliente derriere un proxy. */
@@ -82,16 +126,38 @@ export function resolveClientKey(headers: Headers): string {
   return headers.get('x-real-ip')?.trim() || 'unknown';
 }
 
+export function summarizeUserAgent(userAgent: string | null): string {
+  if (!userAgent) return 'Appareil non identifié';
+  const ua = userAgent.toLowerCase();
+
+  let os = 'Ordinateur';
+  if (ua.includes('iphone')) os = 'iPhone';
+  else if (ua.includes('ipad')) os = 'iPad';
+  else if (ua.includes('android')) os = 'Android';
+  else if (ua.includes('windows')) os = 'Windows';
+  else if (ua.includes('mac os') || ua.includes('macintosh')) os = 'Mac';
+  else if (ua.includes('linux')) os = 'Linux';
+
+  let browser = 'Navigateur';
+  if (ua.includes('edg/')) browser = 'Edge';
+  else if (ua.includes('chrome/') && !ua.includes('edg/')) browser = 'Chrome';
+  else if (ua.includes('firefox/')) browser = 'Firefox';
+  else if (ua.includes('safari/') && !ua.includes('chrome/')) browser = 'Safari';
+
+  return `${browser} · ${os}`;
+}
+
 /* ------------------------------------------------------------------ */
-/* Session                                                             */
+/* Session persistante revocable                                       */
 /* ------------------------------------------------------------------ */
 
 /**
- * Verifie la session administrateur cote serveur a partir du cookie signe.
- * - Cookie valide : acces autorise.
- * - Aucun `ADMIN_PASSWORD` configure et hors production : mode apercu dev local
- *   (uniquement pour les tests et le developpement sans back-office configure).
- * - Production : fail closed.
+ * Verifie la session administrateur cote serveur :
+ * 1. Controle le cookie signe `eg_admin_session` (HMAC + expiration) ;
+ * 2. Verifie dans `admin_sessions` que la session n'est ni revoquee ni expiree ;
+ * 3. Prolonge en glissant (90 jours) si la derniere activite date de > 15 min.
+ *
+ * Aucun bypass hors tests unitaires (fail closed en dev, staging et production).
  */
 export async function getAdminSession(): Promise<AdminSession | null> {
   let token: string | undefined;
@@ -99,43 +165,83 @@ export async function getAdminSession(): Promise<AdminSession | null> {
     const cookieStore = await cookies();
     token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
   } catch {
-    // Hors contexte de requete HTTP Next.js (ex: tests Vitest) : aucun cookie present.
     token = undefined;
   }
 
-  if (await verifyAdminSessionToken(token)) {
-    return {
-      userId: 'env-admin',
-      email: ADMIN_DISPLAY_EMAIL,
-      role: 'owner',
-      mode: 'env-password',
-    };
-  }
-
-  if (isProductionRuntime()) {
+  const parsed = await parseAndVerifyAdminSessionCookie(token);
+  if (parsed) {
+    try {
+      const tokenHash = await hashAdminSessionSecret(parsed.randomSecret);
+      const record = await commerceRepo.findActiveAdminSessionByTokenHash(tokenHash);
+      if (record && record.id === parsed.sessionId) {
+        const nowMs = Date.now();
+        const lastSeenMs = Date.parse(record.lastSeenAt);
+        if (!Number.isFinite(lastSeenMs) || nowMs - lastSeenMs > ADMIN_SESSION_TOUCH_INTERVAL_MS) {
+          const nextExpiresIso = new Date(
+            nowMs + ADMIN_SESSION_TTL_SECONDS * 1000
+          ).toISOString();
+          try {
+            await commerceRepo.touchAdminSession(record.id, nextExpiresIso);
+          } catch {
+            // Non bloquant si le touch echoue ponctuellement
+          }
+        }
+        return {
+          sessionId: record.id,
+          userId: 'owner',
+          email: ADMIN_DISPLAY_EMAIL,
+          role: 'owner',
+          mode: 'session-db',
+          expiresAt: record.expiresAt,
+          lastSeenAt: record.lastSeenAt,
+        };
+      }
+    } catch {
+      return null;
+    }
     return null;
   }
 
-  // En developpement, des que le mot de passe est configure, la connexion est obligatoire.
-  if (isAdminPasswordConfigured()) {
+  // En production ou des qu'un serveur ecoute (hors Vitest), fail-closed strict.
+  if (isProductionRuntime() || !isTestRuntime() || isAdminPasswordConfigured()) {
     return null;
   }
 
+  // Uniquement dans la suite de tests Vitest lorsque ADMIN_PASSWORD n'est pas fixe.
   return {
-    userId: 'local-dev-owner',
-    email: 'admin.event-gift@local.preview',
+    sessionId: '00000000-0000-4000-8000-000000000000',
+    userId: 'test-owner',
+    email: 'admin.event-gift@test.local',
     role: 'owner',
-    mode: 'local-dev-preview',
+    mode: 'test-preview',
   };
 }
 
 /**
- * Garde pour les Server Components / pages /admin : redirige vers /admin/login si non autorise.
+ * Garde pour les Server Components (/admin/* et /suivi/[token]) :
+ * redirige vers /admin/login en conservant `next` et en marquant `?revoked=1`
+ * si un cookie present a ete rejete en base (evite toute boucle de redirection).
  */
-export async function requireOwnerAdmin(): Promise<AdminSession> {
+export async function requireOwnerAdmin(nextPath?: string): Promise<AdminSession> {
   const session = await getAdminSession();
   if (!session) {
-    redirect('/admin/login');
+    let hadCookie = false;
+    try {
+      const cookieStore = await cookies();
+      hadCookie = Boolean(cookieStore.get(ADMIN_SESSION_COOKIE)?.value);
+    } catch {
+      hadCookie = false;
+    }
+
+    const params = new URLSearchParams();
+    if (nextPath && nextPath.startsWith('/') && !nextPath.startsWith('//')) {
+      params.set('next', nextPath);
+    }
+    if (hadCookie) {
+      params.set('revoked', '1');
+    }
+    const qs = params.toString();
+    redirect(qs ? `/admin/login?${qs}` : '/admin/login');
   }
   return session;
 }

@@ -8,13 +8,16 @@ import { invalidateCatalogCache } from '@/shared/cache/tags';
 import {
   ADMIN_SESSION_COOKIE,
   ADMIN_SESSION_TTL_SECONDS,
-  createAdminSessionToken,
+  generateAdminSessionCredentials,
   isAdminPasswordConfigured,
+  parseAndVerifyAdminSessionCookie,
 } from '@/shared/auth/admin-session';
+import { commerceRepo } from '@/shared/data/repository';
 import { ORDER_STATUS_META } from '@/shared/domain/order-state';
 import { isStrictProductionRuntime } from '@/shared/supabase/config';
 import type {
   AdminOrderDTO,
+  AdminSessionInfoDTO,
   CategoryDTO,
   DeliveryZoneDTO,
   PackagingOptionDTO,
@@ -27,6 +30,7 @@ import {
   getAdminLoginRetryDelaySeconds,
   recordFailedAdminLogin,
   resolveClientKey,
+  summarizeUserAgent,
   UnauthorizedOwnerError,
   verifyAdminPassword,
 } from './admin-auth';
@@ -482,8 +486,9 @@ export async function signInAdminAction(input: { password: string }): Promise<Ad
     return { ok: false, error: parsed.error.issues[0]?.message ?? 'Mot de passe requis.' };
   }
 
-  const clientKey = resolveClientKey(await headers());
-  const retryDelaySeconds = getAdminLoginRetryDelaySeconds(clientKey);
+  const reqHeaders = await headers();
+  const clientKey = resolveClientKey(reqHeaders);
+  const retryDelaySeconds = await getAdminLoginRetryDelaySeconds(clientKey);
   if (retryDelaySeconds > 0) {
     const minutes = Math.max(1, Math.ceil(retryDelaySeconds / 60));
     return {
@@ -493,24 +498,33 @@ export async function signInAdminAction(input: { password: string }): Promise<Ad
   }
 
   if (!isAdminPasswordConfigured() || !verifyAdminPassword(parsed.data.password)) {
-    recordFailedAdminLogin(clientKey);
+    await recordFailedAdminLogin(clientKey);
     return { ok: false, error: 'Mot de passe incorrect.' };
   }
 
-  clearAdminLoginAttempts(clientKey);
+  await clearAdminLoginAttempts(clientKey);
 
-  let token: string;
+  let credentials;
   try {
-    token = await createAdminSessionToken();
+    credentials = await generateAdminSessionCredentials();
+    const userAgent = reqHeaders.get('user-agent');
+    await commerceRepo.createAdminSession({
+      id: credentials.sessionId,
+      tokenHash: credentials.tokenHash,
+      label: summarizeUserAgent(userAgent),
+      userAgent: userAgent ? userAgent.slice(0, 240) : null,
+      ipHint: clientKey !== 'unknown' ? clientKey.slice(0, 64) : null,
+      expiresAt: credentials.expiresAtIso,
+    });
   } catch {
     return {
       ok: false,
-      error: "Authentification indisponible : ADMIN_PASSWORD n'est pas configuré sur le serveur.",
+      error: "Authentification indisponible : vérifiez la configuration serveur.",
     };
   }
 
   const cookieStore = await cookies();
-  cookieStore.set(ADMIN_SESSION_COOKIE, token, {
+  cookieStore.set(ADMIN_SESSION_COOKIE, credentials.cookieToken, {
     httpOnly: true,
     secure: isStrictProductionRuntime(),
     sameSite: 'lax',
@@ -523,6 +537,47 @@ export async function signInAdminAction(input: { password: string }): Promise<Ad
 
 export async function signOutAdminAction(): Promise<void> {
   const cookieStore = await cookies();
+  const token = cookieStore.get(ADMIN_SESSION_COOKIE)?.value;
+  const parsed = await parseAndVerifyAdminSessionCookie(token);
+  if (parsed) {
+    try {
+      await commerceRepo.revokeAdminSessionById(parsed.sessionId);
+    } catch {
+      // Ne bloque pas la suppression locale du cookie
+    }
+  }
   cookieStore.delete(ADMIN_SESSION_COOKIE);
   redirect('/admin/login');
+}
+
+export async function revokeOtherAdminSessionsAction(): Promise<
+  AdminActionResult<{ revokedCount: number; remainingSessions: AdminSessionInfoDTO[] }>
+> {
+  try {
+    const session = await assertOwnerAdminAction();
+    const revokedCount = await commerceRepo.revokeAllOtherAdminSessions(session.sessionId);
+    const active = await commerceRepo.listActiveAdminSessions();
+    const remainingSessions: AdminSessionInfoDTO[] = active.map((item) => ({
+      id: item.id,
+      label: item.label,
+      userAgent: item.userAgent,
+      ipHint: item.ipHint,
+      createdAt: item.createdAt,
+      lastSeenAt: item.lastSeenAt,
+      expiresAt: item.expiresAt,
+      isCurrent: item.id === session.sessionId,
+    }));
+    safeRevalidatePaths(['/admin/parametres']);
+
+    return {
+      ok: true,
+      data: { revokedCount, remainingSessions },
+      message:
+        revokedCount > 0
+          ? `${revokedCount} autre${revokedCount > 1 ? 's' : ''} session${revokedCount > 1 ? 's' : ''} déconnectée${revokedCount > 1 ? 's' : ''}.`
+          : 'Aucune autre session active à déconnecter.',
+    };
+  } catch (error) {
+    return handleActionError(error);
+  }
 }
