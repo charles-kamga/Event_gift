@@ -1,8 +1,6 @@
 import Link from 'next/link';
 import { Package, ShieldAlert } from 'lucide-react';
-import { PRODUCT_SIZE_TIER_LABELS } from '@/shared/domain/packaging-matrix';
 import type { ProductDTO } from '@/shared/types/commerce';
-import { AddToCartButton } from './AddToCartButton';
 import { PriceDisplay } from './PriceDisplay';
 
 interface ProductCardProps {
@@ -30,44 +28,31 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           </div>
         )}
 
-        {/* Un seul badge sémantique prioritaire pour préserver l'image produit */}
+        {/* Seule la mention Fragile est affichée sur la carte pour garder un visuel épuré */}
         {product.isFragile ? (
           <span className="badge badge-warning absolute left-2.5 top-2.5 shadow-2xs">
             <ShieldAlert className="h-3 w-3" aria-hidden="true" />
             <span className="hidden sm:inline">Fragile · Yaoundé</span>
             <span className="sm:hidden">Fragile</span>
           </span>
-        ) : product.isFeatured ? (
-          <span className="badge badge-gold absolute left-2.5 top-2.5 shadow-2xs">
-            Sélection
-          </span>
         ) : null}
       </Link>
 
       <div className="flex flex-1 flex-col p-3 sm:p-5">
-        <p className="truncate text-[11px] font-medium text-muted">
-          {product.categoryName ?? 'Catalogue'}
-        </p>
-
-        <h3 className="mt-1 line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-ink sm:min-h-[2.75rem] sm:text-base">
+        <h3 className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-snug text-ink sm:min-h-[2.75rem] sm:text-base">
           <Link href={`/produit/${product.slug}`} className="hover:text-night">
             {product.name}
           </Link>
         </h3>
 
-        <p className="mt-1.5 hidden line-clamp-2 text-xs leading-relaxed text-muted sm:block">
-          {product.description}
-        </p>
-
         <div className="mt-auto flex items-center justify-between gap-2 pt-3 sm:pt-4">
           <div className="min-w-0">
             <PriceDisplay amountXaf={product.unitPriceXaf} size="md" className="block" />
-            <p className="truncate text-[11px] text-muted">
-              {PRODUCT_SIZE_TIER_LABELS[product.sizeTier]}
-            </p>
           </div>
 
-          <AddToCartButton product={product} compactOnMobile />
+          <Link href={`/produit/${product.slug}`} className="btn btn-primary btn-sm shrink-0">
+            Choisir
+          </Link>
         </div>
       </div>
     </article>

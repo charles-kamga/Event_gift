@@ -95,7 +95,7 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
   ): Promise<NotificationDeliveryResult> {
     const brevoApiKey = process.env.BREVO_API_KEY?.trim();
     const fromEmail =
-      process.env.EMAIL_FROM?.trim() || 'commandes@event-gift.cm';
+      process.env.EMAIL_FROM?.trim() || 'commandes@event-gift.com';
     const shouldCallBrevo = Boolean(brevoApiKey) && (!isTestRuntime() || this.allowNetworkInTests);
 
     if (shouldCallBrevo && brevoApiKey) {
@@ -180,7 +180,7 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
 
     const brevoApiKey = process.env.BREVO_API_KEY?.trim();
     const fromEmail =
-      process.env.EMAIL_FROM?.trim() || 'commandes@event-gift.cm';
+      process.env.EMAIL_FROM?.trim() || 'commandes@event-gift.com';
     const shouldCallBrevo = Boolean(brevoApiKey) && (!isTestRuntime() || this.allowNetworkInTests);
 
     const baseUrl = payload.appBaseUrl.replace(/\/+$/, '');
@@ -199,7 +199,9 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
       `<h2 style="color:#01255F;margin-bottom:8px;">Nouvelle commande ${escapeHtml(payload.orderNumber)}</h2>`,
       `<p style="margin-top:0;color:#475569;">Une nouvelle demande client vient d'être enregistrée sur <strong>${escapeHtml(payload.storeName)}</strong>.</p>`,
       `<p><strong>Client :</strong> ${escapeHtml(payload.customerName)}<br/>`,
-      `<strong>Téléphone :</strong> ${escapeHtml(payload.customerPhone)}`,
+      payload.customerPhone === 'Via WhatsApp'
+        ? `<strong>Contact :</strong> Via WhatsApp (numéro visible dans votre discussion)`
+        : `<strong>Téléphone :</strong> ${escapeHtml(payload.customerPhone)}`,
       payload.customerEmail ? `<br/><strong>E-mail :</strong> ${escapeHtml(payload.customerEmail)}` : '',
       `<br/><strong>Retrait / Livraison :</strong> ${payload.wantsDelivery ? 'Livraison souhaitée' : 'Retrait / À convenir sur WhatsApp'}`,
       payload.deliveryAddressLine ? `<br/><strong>Lieu :</strong> ${escapeHtml(payload.deliveryAddressLine)}` : '',

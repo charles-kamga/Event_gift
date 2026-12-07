@@ -251,7 +251,7 @@ export class NotchPayAdapter implements PaymentGatewayPort {
       body: JSON.stringify({
         amount: exactAmountXaf,
         currency: 'XAF',
-        email: input.customerEmail ?? 'client@event-gift.cm',
+        email: input.customerEmail ?? 'client@event-gift.com',
         phone: input.payerPhone,
         name: input.customerName,
         description: `Commande ${input.orderNumber} - Event Gift`,

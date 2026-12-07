@@ -50,8 +50,8 @@
      Display / Serif : Cormorant Garamond (voix éditoriale)
      UI / Sans : Plus Jakarta Sans (fonctionnel, admin, prix FCFA tabular)
      ────────────────────────────────────────────── */
-  --font-display: var(--font-cormorant), ui-serif, Georgia, serif;
-  --font-serif: var(--font-cormorant), ui-serif, Georgia, serif;
+  --font-display: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-ui: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
 

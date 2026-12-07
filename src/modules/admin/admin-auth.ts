@@ -25,7 +25,7 @@ export interface AdminSession {
   lastSeenAt?: string;
 }
 
-const ADMIN_DISPLAY_EMAIL = 'admin@event-gift.cm';
+const ADMIN_DISPLAY_EMAIL = 'admin@event-gift.com';
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const SOFT_LOCK_THRESHOLD = 5;
