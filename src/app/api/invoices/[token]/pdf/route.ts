@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getAdminSession, verifyAdminPassword } from '@/modules/admin/admin-auth';
+import { getAdminSession } from '@/modules/admin/admin-auth';
 import { PdfLibInvoiceGenerator } from '@/modules/invoicing/pdf-lib-invoice.generator';
-import { getPublicOrderByToken } from '@/modules/ordering/ordering.service';
+import { getInternalOrderByTokenOrId } from '@/modules/ordering/ordering.service';
 import { commerceRepo } from '@/shared/data/repository';
 import { MoneyXAF } from '@/shared/domain/money-xaf';
 import { PhoneNumberCM } from '@/shared/domain/phone-cm';
-import { hashTrackingToken } from '@/shared/security/crypto';
 
 export const runtime = 'nodejs';
 
@@ -17,7 +16,6 @@ const generateReceiptSchema = z.object({
     .record(z.string(), z.number().int('Montant entier requis.').min(0).max(10_000_000))
     .optional(),
   deliveryFeeXaf: z.number().int('Montant entier requis.').min(0).max(10_000_000).optional(),
-  adminPassword: z.string().optional(),
 });
 
 function formatDepositPhone(raw: string, label: string): string {
@@ -30,26 +28,35 @@ function formatDepositPhone(raw: string, label: string): string {
 
 /**
  * La delivrance publique directe (GET) reste desactivee :
- * le client ne peut pas generer ou telecharger de facture sans validation du service client.
+ * la facture PDF est uniquement generee en session gestionnaire (POST).
  */
 export async function GET() {
   return NextResponse.json(
     {
       error:
-        'La génération de facture sur le site est désactivée. Le récapitulatif et le règlement se finalisent sur WhatsApp.',
+        'La génération directe de facture est désactivée. Utilisez la console gestionnaire authentifiée.',
     },
     { status: 410, headers: { 'Cache-Control': 'no-store' } }
   );
 }
 
 /**
- * Generation du recu PDF par le service client a partir des deux numeros de transaction
- * Mobile Money (reception & envoi) et des montants d'emballage saisis par produit.
+ * Generation du recu PDF par le gestionnaire authentifie a partir des deux numeros
+ * de transaction Mobile Money (reception & envoi) et des frais saisis.
+ * Accepte un `trackingToken` (64 hex) ou un `orderId` (UUID).
  */
 export async function POST(
   request: Request,
   context: { params: Promise<{ token: string }> }
 ) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: 'Session gestionnaire requise pour générer le reçu PDF.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   let body: unknown;
   const contentType = request.headers.get('content-type') ?? '';
   try {
@@ -60,7 +67,6 @@ export async function POST(
       body = {
         receivingPhone: String(formData.get('receivingPhone') ?? ''),
         sendingPhone: String(formData.get('sendingPhone') ?? ''),
-        adminPassword: String(formData.get('adminPassword') ?? ''),
       };
     }
   } catch {
@@ -78,17 +84,6 @@ export async function POST(
     );
   }
 
-  const passwordValid = Boolean(
-    parsed.data.adminPassword && verifyAdminPassword(parsed.data.adminPassword)
-  );
-  const session = passwordValid ? null : await getAdminSession();
-  if (!passwordValid && !session) {
-    return NextResponse.json(
-      { error: 'Accès réservé au service client. Mot de passe administrateur requis.' },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } }
-    );
-  }
-
   let receivingPhone: string;
   let sendingPhone: string;
   try {
@@ -102,21 +97,20 @@ export async function POST(
   }
 
   const { token } = await context.params;
-  const [order, adminOrder, storeSettings] = await Promise.all([
-    getPublicOrderByToken(token),
-    commerceRepo.getOrderByTrackingTokenHash(hashTrackingToken(token)),
+  const [resolved, storeSettings] = await Promise.all([
+    getInternalOrderByTokenOrId(token),
     commerceRepo.getStoreSettings(),
   ]);
 
-  if (!order) {
+  if (!resolved) {
     return NextResponse.json(
       { error: 'Commande introuvable.' },
       { status: 404, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
+  const { id: orderId, order } = resolved;
   const feesMap = parsed.data.itemPackagingFees ?? {};
-  const scope = session?.mode === 'local-dev-preview' ? 'service' : 'owner-ssr';
 
   // Calcul serveur des montants d'emballage par produit (entiers XAF)
   let totalPackaging = MoneyXAF.zero();
@@ -140,33 +134,37 @@ export async function POST(
     .add(totalPackaging)
     .add(deliveryMoney);
 
-  if (adminOrder && (Object.keys(feesMap).length > 0 || parsed.data.deliveryFeeXaf !== undefined)) {
-    try {
+  try {
+    if (Object.keys(feesMap).length > 0 || parsed.data.deliveryFeeXaf !== undefined) {
       await commerceRepo.updateOrderItemPackagingFees(
-        adminOrder.id,
+        orderId,
         feesMap,
-        scope,
+        'service',
         deliveryMoney.toNumber()
       );
-    } catch {
-      // Ne bloque pas la generation du recu PDF
     }
-  }
 
-  if (
-    adminOrder &&
-    (adminOrder.order.status === 'PENDING_PAYMENT' ||
-      adminOrder.order.status === 'AWAITING_PAYMENT_VERIFICATION')
-  ) {
-    try {
-      await commerceRepo.transitionOrderStatus(adminOrder.id, 'PAID', scope);
-    } catch {
-      // Ne bloque pas la génération du reçu si la transition a déjà eu lieu.
+    if (
+      order.status === 'PENDING_PAYMENT' ||
+      order.status === 'AWAITING_PAYMENT_VERIFICATION'
+    ) {
+      await commerceRepo.transitionOrderStatus(orderId, 'PAID', 'service');
     }
+  } catch (dbErr) {
+    console.error(
+      JSON.stringify({
+        event: 'invoice_receipt_persistence_error',
+        orderId,
+        error: dbErr instanceof Error ? dbErr.message : 'unknown_error',
+      })
+    );
+    return NextResponse.json(
+      { error: 'Impossible de mettre à jour la commande lors de la génération du reçu.' },
+      { status: 500, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 
   const nowIso = new Date().toISOString();
-  const orderId = adminOrder?.id ?? order.orderNumber;
   const invoice = order.invoice ?? {
     id: orderId,
     orderId,

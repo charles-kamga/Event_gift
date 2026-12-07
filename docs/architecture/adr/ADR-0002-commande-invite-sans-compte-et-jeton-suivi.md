@@ -1,10 +1,13 @@
 ---
-status: "accepted"
+status: "superseded-in-part by ADR-0006"
 date: "2026-11-24"
+updated: "2026-12-07"
 decision-makers: ["Charles Kamga"]
 consulted: ["Architecte logiciel Antigravity"]
 informed: ["Dr KENGNE F. Ange"]
 ---
+
+> **Mise à jour (ADR-0006, 2026-12-07)** : Le checkout invité sans compte demeure inchangé, mais le `trackingToken` et la route `/suivi/[token]` ne sont plus exposés au client ; `/suivi/[token]` est désormais réservé au gestionnaire authentifié (complété par `/admin/commandes/[orderId]`).
 
 # ADR-0002 : Commande Invité sans Compte Obligatoire et Suivi par Jeton Secret
 

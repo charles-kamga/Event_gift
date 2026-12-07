@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import crypto from 'node:crypto';
 import { GET as getReceiptRoute } from '@/app/api/admin/receipts/[paymentId]/route';
 import { GET as getInvoicePdfRoute } from '@/app/api/invoices/[token]/pdf/route';
@@ -9,6 +9,9 @@ import {
   createProductAction,
   deleteCategoryAction,
   deleteProductAction,
+  revokeOtherAdminSessionsAction,
+  signInAdminAction,
+  signOutAdminAction,
   updateCategoryAction,
   updateStoreSettingsAction,
   uploadProductImageAction,
@@ -21,9 +24,38 @@ import {
   getPublicOrderByToken,
   resetCheckoutIdempotencyKeys,
 } from '@/modules/ordering/ordering.service';
+import {
+  ADMIN_SESSION_COOKIE,
+  generateAdminSessionCredentials,
+  parseAndVerifyAdminSessionCookie,
+} from '@/shared/auth/admin-session';
 import { resetLocalStore } from '@/shared/data/local-store';
 import { commerceRepo } from '@/shared/data/repository';
 import { SEED_CATEGORIES, SEED_PRODUCTS } from '@/shared/data/seed-data';
+
+const mockState = vi.hoisted(() => ({
+  cookies: new Map<string, string>(),
+  headers: new Map<string, string>([
+    ['x-forwarded-for', '198.51.100.77'],
+    ['user-agent', 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0'],
+  ]),
+}));
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => {
+      const val = mockState.cookies.get(name);
+      return val !== undefined ? { name, value: val } : undefined;
+    },
+    set: (name: string, value: string) => {
+      mockState.cookies.set(name, value);
+    },
+    delete: (name: string) => {
+      mockState.cookies.delete(name);
+    },
+  }),
+  headers: async () => new Headers(Array.from(mockState.headers.entries())),
+}));
 
 describe('Securite Back-Office Exclusif Dr Kengne (ADR-0005, MAJEUR-07)', () => {
   const savedEnv = { ...process.env };
@@ -31,6 +63,7 @@ describe('Securite Back-Office Exclusif Dr Kengne (ADR-0005, MAJEUR-07)', () => 
   beforeEach(() => {
     resetLocalStore();
     resetCheckoutIdempotencyKeys();
+    mockState.cookies.clear();
   });
 
   afterEach(() => {
@@ -299,5 +332,69 @@ describe('Securite Back-Office Exclusif Dr Kengne (ADR-0005, MAJEUR-07)', () => 
     expect(allActive.length).toBeGreaterThan(eventOnly.length);
     expect(eventOnly.every((p) => p.isWeddingGift)).toBe(true);
     expect(legacyWeddingOnly.map((p) => p.id)).toEqual(eventOnly.map((p) => p.id));
+  });
+
+  it('Session persistante 90j : connexion, revocation d autres appareils, logout serveur et blocage brute-force (ADR-0006)', async () => {
+    process.env.ADMIN_PASSWORD = 'dr-kengne-strong-pass';
+    process.env.ADMIN_SESSION_SECRET = 'session-hmac-secret-test-key';
+
+    // 1. Brute-force : 5 echecs -> verrouillage 5 min persistant en base
+    for (let i = 0; i < 5; i += 1) {
+      const failRes = await signInAdminAction({ password: 'wrong-password' });
+      expect(failRes.ok).toBe(false);
+    }
+    const lockedRes = await signInAdminAction({ password: 'dr-kengne-strong-pass' });
+    expect(lockedRes.ok).toBe(false);
+    if (!lockedRes.ok) {
+      expect(lockedRes.error).toContain('Trop de tentatives');
+    }
+
+    // 2. Autre IP : connexion valide -> cookie signe v2 + session en base
+    mockState.headers.set('x-forwarded-for', '198.51.100.88');
+    const loginRes = await signInAdminAction({ password: 'dr-kengne-strong-pass' });
+    expect(loginRes.ok).toBe(true);
+
+    const rawCookie = mockState.cookies.get(ADMIN_SESSION_COOKIE);
+    expect(rawCookie).toMatch(/^v2\./);
+    const parsedCookie = await parseAndVerifyAdminSessionCookie(rawCookie);
+    expect(parsedCookie).not.toBeNull();
+
+    // Un cookie altere est rejete
+    const tamperedCookie = `${rawCookie}tamper`;
+    expect(await parseAndVerifyAdminSessionCookie(tamperedCookie)).toBeNull();
+
+    const session = await getAdminSession();
+    expect(session?.mode).toBe('session-db');
+    expect(session?.sessionId).toBe(parsedCookie?.sessionId);
+
+    // 3. Ajout d une seconde session (ex: autre telephone), puis revocation a distance
+    const otherCreds = await generateAdminSessionCredentials();
+    await commerceRepo.createAdminSession({
+      id: otherCreds.sessionId,
+      tokenHash: otherCreds.tokenHash,
+      label: 'Safari · iPhone',
+      userAgent: 'Safari',
+      ipHint: '198.51.100.99',
+      expiresAt: otherCreds.expiresAtIso,
+    });
+    expect((await commerceRepo.listActiveAdminSessions()).length).toBe(2);
+
+    const revokeRes = await revokeOtherAdminSessionsAction();
+    expect(revokeRes.ok).toBe(true);
+    if (revokeRes.ok) {
+      expect(revokeRes.data.revokedCount).toBe(1);
+      expect(revokeRes.data.remainingSessions.length).toBe(1);
+      expect(revokeRes.data.remainingSessions[0]?.isCurrent).toBe(true);
+    }
+
+    // 4. Logout : revoque la session courante en base + supprime le cookie
+    await expect(signOutAdminAction()).rejects.toThrow();
+    expect(mockState.cookies.get(ADMIN_SESSION_COOKIE)).toBeUndefined();
+    expect(await commerceRepo.findActiveAdminSessionByTokenHash(parsedCookie!.randomSecret)).toBeNull();
+    expect((await commerceRepo.listActiveAdminSessions()).length).toBe(0);
+
+    // Meme si le client rejoue l'ancien cookie apres logout, getAdminSession() le refuse !
+    mockState.cookies.set(ADMIN_SESSION_COOKIE, rawCookie!);
+    expect(await getAdminSession()).toBeNull();
   });
 });

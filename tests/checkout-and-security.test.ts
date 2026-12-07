@@ -1,16 +1,18 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import crypto from 'node:crypto';
 import { POST as checkoutRoute } from '@/app/api/checkout/route';
 import { GET as getHealthRoute } from '@/app/api/health/route';
-import { unlockRecapOrderAction } from '@/app/(storefront)/suivi/[token]/actions';
 import {
   GET as getInvoicePdfRoute,
   POST as postInvoicePdfRoute,
 } from '@/app/api/invoices/[token]/pdf/route';
+import { GET as getOrderByTokenRoute } from '@/app/api/orders/[token]/route';
 import { POST as simulateSandboxRoute } from '@/app/api/payments/sandbox/simulate/route';
 import { POST as paymentWebhookRoute } from '@/app/api/webhooks/payment/route';
+import { ConsoleOrBrevoNotificationAdapter } from '@/modules/invoicing/notification.port';
 import {
   createWhatsAppOrder,
+  getInternalOrderByTokenOrId,
   getInvoicePdfForToken,
   getPublicOrderByToken,
   OrderStateConflictError,
@@ -77,15 +79,17 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     expect(result.order.invoice).toBeNull();
     expect(result.order.latestPayment).toBeNull();
 
-    // Le message WhatsApp personnalise resume les choix, le total hors emballage/livraison et redirige vers Dr Kengne
+    // Le message WhatsApp personnalise resume les choix, le total hors emballage/livraison sans exposer /suivi/
     expect(result.whatsappUrl).toMatch(/^https:\/\/wa\.me\/237\d+\?text=/);
     expect(result.whatsappMessage).toContain(result.order.orderNumber);
     expect(result.whatsappMessage).toContain('237 000 FCFA');
     expect(result.whatsappMessage).toContain('Hors emballage et livraison');
     expect(result.whatsappMessage).toContain('Mme Clarisse Kamga');
+    expect(result.whatsappMessage).not.toContain('/suivi/');
+    expect(result.whatsappMessage).not.toContain(result.trackingToken);
   });
 
-  it('POST /api/checkout retourne 201 avec whatsappUrl et conserve les snapshots immuables meme si un prix change apres', async () => {
+  it('POST /api/checkout retourne 201 sans trackingToken ni lien /suivi et conserve les snapshots immuables', async () => {
     const res = await checkoutRoute(
       new Request('http://localhost:3000/api/checkout', {
         method: 'POST',
@@ -100,31 +104,98 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
 
     expect(res.status).toBe(201);
     const json = (await res.json()) as {
-      trackingToken: string;
+      trackingToken?: string;
       whatsappUrl: string;
       whatsappMessage: string;
-      order: { orderNumber: string; subtotalXaf: number; totalXaf: number };
+      order: { orderNumber: string; subtotalXaf: number; totalXaf: number; customerEmail?: unknown };
     };
+    expect(json.trackingToken).toBeUndefined();
+    expect(json.order.customerEmail).toBeUndefined();
     expect(json.order.subtotalXaf).toBe(70000);
     expect(json.order.totalXaf).toBe(70000);
     expect(json.whatsappUrl).toContain('https://wa.me/237');
+    expect(json.whatsappMessage).not.toContain('/suivi/');
 
     // Changement ulterieur du prix catalogue : la trace de commande reste figee a 70 000 FCFA
     await commerceRepo.updateProduct(BLENDER_PRODUCT_ID, {
       unitPriceXaf: 99000,
     });
-    const publicOrder = await getPublicOrderByToken(json.trackingToken);
-    expect(publicOrder?.subtotalXaf).toBe(70000);
-    expect(publicOrder?.totalXaf).toBe(70000);
-    expect((publicOrder as unknown as Record<string, unknown>).trackingTokenHash).toBeUndefined();
+    const allOrders = await commerceRepo.listAllOrdersForAdmin();
+    const stored = allOrders.find((o) => o.orderNumber === json.order.orderNumber);
+    expect(stored?.subtotalXaf).toBe(70000);
+    expect(stored?.totalXaf).toBe(70000);
+    expect((stored as unknown as Record<string, unknown>).trackingTokenHash).toBeUndefined();
   });
 
-  it('Desactive completement la generation et la delivrance de facture PDF (/api/invoices/[token]/pdf -> 410)', async () => {
+  it('POST /api/checkout rejette le honeypot et tolere une panne Brevo sans bloquer la commande', async () => {
+    const botRes = await checkoutRoute(
+      new Request('http://localhost:3000/api/checkout', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-forwarded-for': '198.51.100.11' },
+        body: JSON.stringify({
+          items: [{ productId: BLENDER_PRODUCT_ID, quantity: 1 }],
+          customerName: 'Bot',
+          website: 'https://spam.example',
+          idempotencyKey: crypto.randomUUID(),
+        }),
+      })
+    );
+    expect(botRes.status).toBe(400);
+
+    // Notification Brevo HTML-escaped + tolerant aux pannes
+    process.env.BREVO_API_KEY = 'xkeysib-test-fake';
+    process.env.ADMIN_NOTIFICATION_EMAIL = 'dr.kengne@example.cm';
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response(JSON.stringify({ messageId: 'ok' }), { status: 201 }));
+
+    const notifier = new ConsoleOrBrevoNotificationAdapter({ allowNetworkInTests: true });
+    const emailRes = await notifier.sendNewOrderAdminAlertEmail({
+      orderNumber: 'EG-TEST-99',
+      trackingToken: 'b'.repeat(64),
+      customerName: '<script>alert(1)</script>',
+      customerPhone: 'Via WhatsApp',
+      wantsDelivery: false,
+      customerNote: '<b>Note</b>',
+      subtotalXaf: 35000,
+      items: [{ productName: 'Mixeur <Pro>', quantity: 1, unitPriceXaf: 35000, lineTotalXaf: 35000 }],
+      storeName: 'Event Gift',
+      appBaseUrl: 'https://event-gift.cm',
+    });
+
+    expect(emailRes.delivered).toBe(true);
+    expect(emailRes.channel).toBe('brevo');
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    const [, reqInit] = fetchSpy.mock.calls[0]!;
+    expect((reqInit?.headers as Record<string, string>)['api-key']).toBe('xkeysib-test-fake');
+    const sentBody = String(reqInit?.body ?? '');
+    expect(sentBody).toContain('dr.kengne@example.cm');
+    expect(sentBody).toContain(`https://event-gift.cm/suivi/${'b'.repeat(64)}`);
+    expect(sentBody).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
+    expect(sentBody).not.toContain('<script>alert(1)</script>');
+    fetchSpy.mockRestore();
+  });
+
+  it('GET /api/orders/[token] exige la session gestionnaire et GET /api/invoices/[token]/pdf retourne 410', async () => {
     const order = await createWhatsAppOrder({
       items: [{ productId: BLENDER_PRODUCT_ID, quantity: 1 }],
       customerName: 'Jean-Marc Mbarga',
       idempotencyKey: crypto.randomUUID(),
     });
+
+    process.env.ADMIN_PASSWORD = 'secret-test-password';
+    const unauthOrderRes = await getOrderByTokenRoute(
+      new Request(`http://localhost:3000/api/orders/${order.trackingToken}`),
+      { params: Promise.resolve({ token: order.trackingToken }) }
+    );
+    expect(unauthOrderRes.status).toBe(401);
+
+    delete process.env.ADMIN_PASSWORD;
+    const authOrderRes = await getOrderByTokenRoute(
+      new Request(`http://localhost:3000/api/orders/${order.trackingToken}`),
+      { params: Promise.resolve({ token: order.trackingToken }) }
+    );
+    expect(authOrderRes.status).toBe(200);
 
     const pdfData = await getInvoicePdfForToken(order.trackingToken);
     expect(pdfData).toBeNull();
@@ -134,7 +205,7 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     expect(routeRes.headers.get('cache-control')).toBe('no-store');
   });
 
-  it('POST /api/invoices/[token]/pdf exige la session admin et genere un PDF avec les deux numeros', async () => {
+  it('POST /api/invoices/[token]/pdf exige la session admin (rejette adminPassword en JSON) et accepte token ou UUID', async () => {
     const order = await createWhatsAppOrder({
       items: [{ productId: BLENDER_PRODUCT_ID, quantity: 1 }],
       customerName: 'Jean-Marc Mbarga',
@@ -149,6 +220,7 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
         body: JSON.stringify({
           receivingPhone: '+237699112233',
           sendingPhone: '+237677445566',
+          adminPassword: 'secret-test-password',
         }),
       }),
       { params: Promise.resolve({ token: order.trackingToken }) }
@@ -156,7 +228,6 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     expect(unauthRes.status).toBe(401);
 
     delete process.env.ADMIN_PASSWORD;
-    (process.env as Record<string, string | undefined>).NODE_ENV = 'development';
     const okRes = await postInvoicePdfRoute(
       new Request(`http://localhost:3000/api/invoices/${order.trackingToken}/pdf`, {
         method: 'POST',
@@ -172,24 +243,22 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     expect(okRes.headers.get('content-type')).toBe('application/pdf');
     const bytes = new Uint8Array(await okRes.arrayBuffer());
     expect(Buffer.from(bytes.slice(0, 5)).toString('ascii')).toBe('%PDF-');
-  });
 
-  it('unlockRecapOrderAction exige ADMIN_PASSWORD sans session persistante', async () => {
-    const order = await createWhatsAppOrder({
-      items: [{ productId: BLENDER_PRODUCT_ID, quantity: 1 }],
-      customerName: 'Pauline Ndongo',
-      idempotencyKey: crypto.randomUUID(),
-    });
-
-    process.env.ADMIN_PASSWORD = 'recap-secret-password';
-    const denied = await unlockRecapOrderAction(order.trackingToken, 'mauvais-mdp');
-    expect(denied.ok).toBe(false);
-
-    const allowed = await unlockRecapOrderAction(order.trackingToken, 'recap-secret-password');
-    expect(allowed.ok).toBe(true);
-    if (allowed.ok) {
-      expect(allowed.order.orderNumber).toBe(order.order.orderNumber);
-    }
+    // Support direct par orderId (UUID) pour la route /admin/commandes/[orderId]
+    const resolved = await getInternalOrderByTokenOrId(order.trackingToken);
+    expect(resolved).not.toBeNull();
+    const byIdRes = await postInvoicePdfRoute(
+      new Request(`http://localhost:3000/api/invoices/${resolved!.id}/pdf`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          receivingPhone: '699112233',
+          sendingPhone: '677445566',
+        }),
+      }),
+      { params: Promise.resolve({ token: resolved!.id }) }
+    );
+    expect(byIdRes.status).toBe(200);
   });
 
   it('Checkout impose la taille reelle du produit, enregistre le choix de livraison et POST PDF somme emballages + livraison', async () => {
@@ -226,7 +295,7 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
       [order.order.items[1]!.id]: 1500,
     };
 
-    process.env.ADMIN_PASSWORD = 'recap-secret-password';
+    delete process.env.ADMIN_PASSWORD;
     const pdfRes = await postInvoicePdfRoute(
       new Request(`http://localhost:3000/api/invoices/${order.trackingToken}/pdf`, {
         method: 'POST',
@@ -236,13 +305,13 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
           sendingPhone: '+237677000000',
           itemPackagingFees: fees,
           deliveryFeeXaf: 2000,
-          adminPassword: 'recap-secret-password',
         }),
       }),
       { params: Promise.resolve({ token: order.trackingToken }) }
     );
     expect(pdfRes.status).toBe(200);
     const updated = await getPublicOrderByToken(order.trackingToken);
+    expect(updated?.status).toBe('PAID');
     expect(updated?.packagingFeeXaf).toBe(4000);
     expect(updated?.deliveryFeeXaf).toBe(2000);
     expect(updated?.totalXaf).toBe(35000 + 22000 + 4000 + 2000);

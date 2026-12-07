@@ -8,13 +8,13 @@ import { PhoneNumberCM } from '@/shared/domain/phone-cm';
 import type { OrderItemDTO } from '@/shared/types/commerce';
 
 interface ReceiptPdfGeneratorProps {
+  /** Jeton de suivi 64 hex (/suivi/[token]) ou UUID de commande (/admin/commandes/[orderId]) */
   token: string;
   orderNumber: string;
   items: OrderItemDTO[];
   subtotalXaf: number;
   deliveryLabel: string;
   initialDeliveryFeeXaf: number;
-  adminPassword?: string;
 }
 
 export function ReceiptPdfGenerator({
@@ -24,7 +24,6 @@ export function ReceiptPdfGenerator({
   subtotalXaf,
   deliveryLabel,
   initialDeliveryFeeXaf,
-  adminPassword,
 }: ReceiptPdfGeneratorProps) {
   const [receivingPhone, setReceivingPhone] = useState('');
   const [sendingPhone, setSendingPhone] = useState('');
@@ -100,7 +99,6 @@ export function ReceiptPdfGenerator({
           sendingPhone: sendingPhone.trim(),
           itemPackagingFees,
           deliveryFeeXaf,
-          adminPassword,
         }),
       });
 

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getAdminSession } from '@/modules/admin/admin-auth';
 import { getPublicOrderByToken } from '@/modules/ordering/ordering.service';
 import { getPaymentGatewayMode } from '@/shared/supabase/config';
 
@@ -8,6 +9,14 @@ export async function GET(
   _request: Request,
   context: { params: Promise<{ token: string }> }
 ) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: 'Authentification gestionnaire requise.' },
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   const { token } = await context.params;
   const order = await getPublicOrderByToken(token);
 

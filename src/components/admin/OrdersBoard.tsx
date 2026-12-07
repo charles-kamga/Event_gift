@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -7,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   ClipboardList,
+  FileText,
   Loader2,
   MessageCircle,
   Package,
@@ -488,6 +490,14 @@ function OrderCard({
                 {TRANSITION_LABELS[status] ?? status}
               </button>
             ))}
+
+            <Link
+              href={`/admin/commandes/${order.id}`}
+              className="btn btn-outline btn-md"
+            >
+              <FileText className="h-4 w-4" aria-hidden="true" />
+              Fiche &amp; Reçu PDF
+            </Link>
 
             {whatsappPhone && (
               <a

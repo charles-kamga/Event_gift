@@ -1,10 +1,13 @@
 ---
-status: "accepted"
+status: "updated by ADR-0006"
 date: "2026-11-25"
+updated: "2026-12-07"
 decision-makers: ["Charles Kamga"]
 consulted: ["Architecte logiciel Antigravity"]
 informed: ["Dr KENGNE F. Ange"]
 ---
+
+> **Mise à jour (ADR-0006, 2026-12-07)** : L'authentification back-office mono-gestionnaire s'appuie désormais sur des sessions persistantes révocables en base (`public.admin_sessions`, TTL 90 jours glissants) et une protection anti brute-force persistée (`public.admin_login_attempts`), protégeant `/admin/*`, `/suivi/[token]` et toutes les APIs internes.
 
 # ADR-0005 : Sécurité Supabase RLS Systématique et Administration Unique Verrouillée (Dr Kengne)
 
