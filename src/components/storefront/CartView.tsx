@@ -6,14 +6,12 @@ import {
   CheckCircle2,
   Loader2,
   MessageCircle,
-  Minus,
   Package,
-  Plus,
   ShieldAlert,
   Trash2,
 } from 'lucide-react';
 import { generateClientIdempotencyKey, useCart } from '@/shared/cart/cart-context';
-import { ItemPackagingPicker } from './ItemPackagingPicker';
+import { CartItemSpotlight } from './CartItemSpotlight';
 import { PriceDisplay } from './PriceDisplay';
 
 export function CartView() {
@@ -101,11 +99,8 @@ export function CartView() {
 
   if (!hydrated) {
     return (
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
-        <div className="space-y-3">
-          <div className="h-28 animate-pulse rounded-2xl bg-line/50" />
-          <div className="h-28 animate-pulse rounded-2xl bg-line/50" />
-        </div>
+      <div className="grid gap-6 lg:grid-cols-[1fr_400px]">
+        <div className="h-[460px] animate-pulse rounded-2xl bg-line/50" />
         <div className="h-72 animate-pulse rounded-2xl bg-line/50" />
       </div>
     );
@@ -198,96 +193,13 @@ export function CartView() {
           </div>
         )}
 
-        <ul className="space-y-3">
-          {items.map((item) => (
-            <li key={item.productId} className="card flex gap-3.5 p-3.5 sm:gap-4 sm:p-4">
-              <Link
-                href={`/produit/${item.slug}`}
-                className="h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-surface-warm sm:h-24 sm:w-24"
-              >
-                {item.imagePath ? (
-                  <img
-                    src={item.imagePath}
-                    alt={item.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center text-night/20">
-                    <Package className="h-8 w-8" aria-hidden="true" />
-                  </div>
-                )}
-              </Link>
-
-              <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <Link
-                      href={`/produit/${item.slug}`}
-                      className="line-clamp-2 text-sm font-semibold text-ink hover:text-night sm:text-base"
-                    >
-                      {item.name}
-                    </Link>
-                    <p className="mt-0.5 text-xs text-muted">
-                      <PriceDisplay
-                        amountXaf={item.unitPriceXaf}
-                        size="sm"
-                        tone="ink"
-                        className="text-xs font-medium text-muted"
-                      />{' '}
-                      / unité
-                    </p>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => removeItem(item.productId)}
-                    className="inline-flex h-11 w-11 -mr-2 -mt-2 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-error-soft hover:text-error"
-                    aria-label={`Retirer ${item.name}`}
-                  >
-                    <Trash2 className="h-4 w-4" aria-hidden="true" />
-                  </button>
-                </div>
-
-                <div className="flex items-center justify-between gap-2">
-                  <div className="inline-flex items-center rounded-full border border-line-strong bg-surface">
-                    <button
-                      type="button"
-                      onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-night/5"
-                      aria-label={`Diminuer la quantité de ${item.name}`}
-                    >
-                      <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <span className="min-w-8 text-center text-sm font-bold tabular-nums">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                      className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-night/5"
-                      aria-label={`Augmenter la quantité de ${item.name}`}
-                    >
-                      <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-
-                  <PriceDisplay amountXaf={item.unitPriceXaf * item.quantity} size="md" />
-                </div>
-
-                <ItemPackagingPicker
-                  productName={item.name}
-                  defaultSizeTier={item.sizeTier}
-                  packagingSize={item.packagingSize ?? 'NONE'}
-                  packagingMotifCode={item.packagingMotifCode ?? null}
-                  onChange={(nextSize, nextMotif) =>
-                    updatePackaging(item.productId, nextSize, nextMotif)
-                  }
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <CartItemSpotlight
+          items={items}
+          variant="page"
+          onUpdateQuantity={updateQuantity}
+          onUpdatePackaging={updatePackaging}
+          onRemoveItem={removeItem}
+        />
       </div>
 
       <aside className="card-elevated p-5 sm:p-6 lg:sticky lg:top-22">
