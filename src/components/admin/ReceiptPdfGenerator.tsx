@@ -28,9 +28,16 @@ export function ReceiptPdfGenerator({
   const [receivingPhone, setReceivingPhone] = useState('');
   const [sendingPhone, setSendingPhone] = useState('');
   const [itemFees, setItemFees] = useState<Record<string, string>>(() =>
-    Object.fromEntries(items.map((item) => [item.id, String(item.packagingFeeXaf ?? 0)]))
+    Object.fromEntries(
+      items.map((item) => [
+        item.id,
+        item.packagingFeeXaf && item.packagingFeeXaf > 0 ? String(item.packagingFeeXaf) : '',
+      ])
+    )
   );
-  const [deliveryFee, setDeliveryFee] = useState(String(initialDeliveryFeeXaf ?? 0));
+  const [deliveryFee, setDeliveryFee] = useState(
+    initialDeliveryFeeXaf && initialDeliveryFeeXaf > 0 ? String(initialDeliveryFeeXaf) : ''
+  );
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -71,7 +78,7 @@ export function ReceiptPdfGenerator({
 
     const itemPackagingFees: Record<string, number> = {};
     for (const item of items) {
-      const raw = (itemFees[item.id] ?? '0').trim();
+      const raw = (itemFees[item.id] ?? '').trim();
       const parsed = raw === '' ? 0 : Number(raw);
       if (!Number.isInteger(parsed) || parsed < 0) {
         setError(
@@ -203,11 +210,11 @@ export function ReceiptPdfGenerator({
                   type="number"
                   min={0}
                   step={100}
-                  required
-                  value={itemFees[item.id] ?? '0'}
+                  value={itemFees[item.id] ?? ''}
                   onChange={(e) =>
                     setItemFees((prev) => ({ ...prev, [item.id]: e.target.value }))
                   }
+                  placeholder="Montant en FCFA"
                   className="field"
                 />
               </div>
@@ -224,9 +231,9 @@ export function ReceiptPdfGenerator({
               type="number"
               min={0}
               step={100}
-              required
               value={deliveryFee}
               onChange={(e) => setDeliveryFee(e.target.value)}
+              placeholder="Montant en FCFA"
               className="field"
             />
           </div>
