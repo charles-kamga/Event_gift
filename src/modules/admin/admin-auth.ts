@@ -25,7 +25,7 @@ export interface AdminSession {
   lastSeenAt?: string;
 }
 
-const ADMIN_DISPLAY_EMAIL = 'admin@event-gift.com';
+const ADMIN_DISPLAY_EMAIL = 'admin@electrolux.com';
 
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const SOFT_LOCK_THRESHOLD = 5;
@@ -153,7 +153,7 @@ export function summarizeUserAgent(userAgent: string | null): string {
 
 /**
  * Verifie la session administrateur cote serveur :
- * 1. Controle le cookie signe `eg_admin_session` (HMAC + expiration) ;
+ * 1. Controle le cookie signe `electrolux_admin_session` (HMAC + expiration) ;
  * 2. Verifie dans `admin_sessions` que la session n'est ni revoquee ni expiree ;
  * 3. Prolonge en glissant (90 jours) si la derniere activite date de > 15 min.
  *
@@ -211,7 +211,7 @@ export async function getAdminSession(): Promise<AdminSession | null> {
   return {
     sessionId: '00000000-0000-4000-8000-000000000000',
     userId: 'test-owner',
-    email: 'admin.event-gift@test.local',
+    email: 'admin.electrolux@test.local',
     role: 'owner',
     mode: 'test-preview',
   };

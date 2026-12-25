@@ -303,7 +303,7 @@ describe('Securite Back-Office Exclusif Dr Kengne (ADR-0005, MAJEUR-07)', () => 
     expect(allowedDelete.ok).toBe(true);
   });
 
-  it('filtre les idees cadeaux d evenements via eventGiftOnly et l alias retrocompatible weddingOnly', async () => {
+  it('filtre les idees cadeaux d evenements via eventOnly et l alias retrocompatible weddingOnly', async () => {
     const { getCachedProducts } = await import('@/modules/catalog/catalog.service');
 
     // Cree un article non marque comme idee cadeau pour verifier le filtrage
@@ -326,7 +326,7 @@ describe('Securite Back-Office Exclusif Dr Kengne (ADR-0005, MAJEUR-07)', () => 
     expect(standardProd.ok).toBe(true);
 
     const allActive = await getCachedProducts();
-    const eventOnly = await getCachedProducts({ eventGiftOnly: true });
+    const eventOnly = await getCachedProducts({ eventOnly: true });
     const legacyWeddingOnly = await getCachedProducts({ weddingOnly: true });
 
     expect(allActive.length).toBeGreaterThan(eventOnly.length);

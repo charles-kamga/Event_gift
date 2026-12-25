@@ -32,7 +32,7 @@ L'évolution fonctionnelle et sécuritaire du flux de commande invité a mis en 
 
 3. **Déplacement et protection stricte de `/suivi/[token]` + double accès `/admin/commandes/[orderId]`** :
    - `src/app/(storefront)/suivi/[token]` et `RecapGate.tsx` sont supprimés.
-   - `/suivi/[token]` devient une route interne protégée par le middleware (`eg_admin_session`) et `requireOwnerAdmin('/suivi/' + token)` avec redirection vers `/admin/login?next=...`.
+   - `/suivi/[token]` devient une route interne protégée par le middleware (`electrolux_admin_session`) et `requireOwnerAdmin('/suivi/' + token)` avec redirection vers `/admin/login?next=...`.
    - Le même composant `InternalOrderWorkspace` est accessible depuis `/admin/commandes/[orderId]` via un clic direct depuis la liste des commandes, sans dépendre de l'e-mail.
    - `POST /api/invoices/[token]/pdf` exige désormais une session `getAdminSession()` valide (suppression totale de `adminPassword` du schéma), accepte un `trackingToken` 64 hex ou un UUID `orderId`, et propage toute erreur de persistance en base.
 

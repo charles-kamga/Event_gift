@@ -49,9 +49,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: settings.tagline,
     icons: {
-      icon: '/brand/event-gift-favicon-transparent.png',
-      shortcut: '/brand/event-gift-favicon-transparent.png',
-      apple: '/brand/event-gift-favicon-transparent.png',
+      icon: '/brand/electrolux-favicon-transparent.png',
+      shortcut: '/brand/electrolux-favicon-transparent.png',
+      apple: '/brand/electrolux-favicon-transparent.png',
     },
     openGraph: {
       type: 'website',
@@ -61,7 +61,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.tagline,
       images: [
         {
-          url: settings.logoPath || '/brand/event-gift-logo-transparent.png',
+          url: settings.logoPath || '/brand/electrolux-logo-transparent.png',
           alt: settings.storeName,
         },
       ],

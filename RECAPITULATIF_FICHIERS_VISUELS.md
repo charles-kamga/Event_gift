@@ -1,6 +1,6 @@
 # 📂 Récapitulatif complet des fichiers visuels du projet
 
-Ce document répertorie tous les fichiers qui gèrent le visuel de l'application Event Gift.
+Ce document répertorie tous les fichiers qui gèrent le visuel de l'application ELECTROLUX.
 
 ---
 
@@ -484,13 +484,13 @@ Ce document répertorie tous les fichiers qui gèrent le visuel de l'application
 ### `public/brand/`
 **Logos et emblèmes**
 
-- `event-gift-logo-transparent.png`
-- `event-gift-emblem-transparent.png`
-- `event-gift-favicon-transparent.png`
-- `wedding-gift-logo-transparent.png`
-- `wedding-gift-emblem-transparent.png`
-- `wedding-gift-wordmark-transparent.png`
-- `wedding-gift-favicon-transparent.png`
+- `electrolux-logo-transparent.png`
+- `electrolux-emblem-transparent.png`
+- `electrolux-favicon-transparent.png`
+- `electrolux-logo-transparent.png`
+- `electrolux-logo-transparent.png`
+- `electrolux-logo-transparent.png`
+- `electrolux-logo-transparent.png`
 
 ### `public/products/`
 **Images produits WebP**

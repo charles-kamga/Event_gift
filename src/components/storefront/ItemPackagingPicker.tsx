@@ -50,11 +50,11 @@ export function ItemPackagingPicker({
   }
 
   return (
-    <div className="mt-2.5 rounded-xl border border-line bg-surface p-2.5">
+    <div className="rounded-2xl border border-line bg-surface p-3 sm:p-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-night">
-          <Gift className="h-3.5 w-3.5 text-gold" aria-hidden="true" />
-          Emballage ({sizeLabel})
+        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-night">
+          <Gift className="h-4 w-4 text-gold" aria-hidden="true" />
+          Emballage cadeau ({sizeLabel})
         </span>
 
         <div
@@ -65,9 +65,9 @@ export function ItemPackagingPicker({
           <button
             type="button"
             onClick={() => handleToggle(false)}
-            className={`min-h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+            className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors ${
               !hasPackaging
-                ? 'bg-night text-white'
+                ? 'bg-night text-white shadow-2xs'
                 : 'text-muted hover:bg-night/5 hover:text-ink'
             }`}
           >
@@ -76,9 +76,9 @@ export function ItemPackagingPicker({
           <button
             type="button"
             onClick={() => handleToggle(true)}
-            className={`min-h-7 rounded-full px-2.5 text-[11px] font-semibold transition-colors ${
+            className={`min-h-8 rounded-full px-3 text-xs font-semibold transition-colors ${
               hasPackaging
-                ? 'bg-night text-white'
+                ? 'bg-night text-white shadow-2xs'
                 : 'text-muted hover:bg-night/5 hover:text-ink'
             }`}
           >
@@ -88,14 +88,19 @@ export function ItemPackagingPicker({
       </div>
 
       {hasPackaging && (
-        <div className="mt-2.5 space-y-1.5 border-t border-line pt-2">
-          <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="text-muted">Motif choisi :</span>
-            <span className="font-semibold text-ink">{activeMotif?.label}</span>
+        <div className="mt-3 space-y-2 border-t border-line pt-2.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5 text-xs">
+            <span className="text-muted">Motif en arrière-plan :</span>
+            <span className="font-semibold text-ink">
+              {activeMotif?.label}
+              {activeMotif?.occasionHint ? (
+                <span className="font-normal text-muted"> · {activeMotif.occasionHint}</span>
+              ) : null}
+            </span>
           </div>
 
           <div
-            className="grid grid-cols-6 gap-1.5"
+            className="grid grid-cols-6 gap-2"
             role="radiogroup"
             aria-label={`Motif d'emballage pour ${productName}`}
           >
@@ -110,9 +115,9 @@ export function ItemPackagingPicker({
                   title={`${motif.label} — ${motif.occasionHint}`}
                   aria-label={motif.label}
                   onClick={() => handleMotifSelect(motif.code)}
-                  className={`group relative aspect-square overflow-hidden rounded-lg border-2 transition-all ${
+                  className={`group relative aspect-square overflow-hidden rounded-xl border-2 transition-all ${
                     selected
-                      ? 'border-gold ring-2 ring-gold/30'
+                      ? 'scale-[1.04] border-gold ring-2 ring-gold/35 shadow-xs'
                       : 'border-line hover:border-night/40'
                   }`}
                 >
@@ -120,10 +125,10 @@ export function ItemPackagingPicker({
                     src={motif.imagePath}
                     alt={motif.label}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
                   />
                   {selected && (
-                    <span className="absolute right-0.5 top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-white shadow">
+                    <span className="absolute right-1 top-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-white shadow">
                       <Check className="h-2.5 w-2.5" aria-hidden="true" />
                     </span>
                   )}

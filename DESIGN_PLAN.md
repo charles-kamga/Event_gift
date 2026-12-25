@@ -1,7 +1,7 @@
-# Design System — Event Gift (Yaoundé, Cameroun)
+# Design System — ELECTROLUX (Yaoundé, Cameroun)
 
 ## Positionnement & Direction Artistique
-**Event Gift — Ton cadeau sur mesure** est conçu comme une **maison contemporaine de cadeaux et d'équipement à Yaoundé** : chaleureuse, éditoriale, limpide sur mobile et exempte des tics visuels des interfaces générées par IA.
+**ELECTROLUX — Ton cadeau sur mesure** est conçu comme une **maison contemporaine de cadeaux et d'équipement à Yaoundé** : chaleureuse, éditoriale, limpide sur mobile et exempte des tics visuels des interfaces générées par IA.
 
 ### Principes Fondateurs
 1. **Zéro marqueur « IA générique »** : aucune icône d'étincelles (`Sparkles`), pas d'*eyebrows* en majuscules répétitifs au-dessus de chaque titre, pas de flèches décoratives systématiques, pas de halos flous gratuits ni de rangées de 3 boîtes à icône identique.

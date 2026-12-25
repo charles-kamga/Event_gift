@@ -23,7 +23,7 @@ export function AdminLoginForm({
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const shortName = storeName.split('—')[0]?.trim() || 'Event Gift';
+  const shortName = storeName.split('—')[0]?.trim() || 'ELECTROLUX';
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,7 +53,7 @@ export function AdminLoginForm({
         <div className="text-center">
           <span className="mx-auto flex h-15 w-15 items-center justify-center rounded-2xl border border-gold/40 bg-paper p-2 shadow-[var(--shadow-card)]">
             <img
-              src="/brand/event-gift-emblem-transparent.png"
+              src="/brand/electrolux-emblem-transparent.png"
               alt=""
               aria-hidden="true"
               className="h-full w-full object-contain"

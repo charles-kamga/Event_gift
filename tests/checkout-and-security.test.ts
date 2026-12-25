@@ -151,7 +151,7 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
 
     const notifier = new ConsoleOrBrevoNotificationAdapter({ allowNetworkInTests: true });
     const emailRes = await notifier.sendNewOrderAdminAlertEmail({
-      orderNumber: 'EG-TEST-99',
+      orderNumber: 'ELX-TEST-99',
       trackingToken: 'b'.repeat(64),
       customerName: '<script>alert(1)</script>',
       customerPhone: 'Via WhatsApp',
@@ -159,8 +159,8 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
       customerNote: '<b>Note</b>',
       subtotalXaf: 35000,
       items: [{ productName: 'Mixeur <Pro>', quantity: 1, unitPriceXaf: 35000, lineTotalXaf: 35000 }],
-      storeName: 'Event Gift',
-      appBaseUrl: 'https://event-gift.cm',
+      storeName: 'ELECTROLUX',
+      appBaseUrl: 'https://electrolux.cm',
     });
 
     expect(emailRes.delivered).toBe(true);
@@ -170,7 +170,8 @@ describe('Flux de commande WhatsApp : liste de paiement + total hors livraison/e
     expect((reqInit?.headers as Record<string, string>)['api-key']).toBe('xkeysib-test-fake');
     const sentBody = String(reqInit?.body ?? '');
     expect(sentBody).toContain('dr.kengne@example.cm');
-    expect(sentBody).toContain(`https://event-gift.cm/suivi/${'b'.repeat(64)}`);
+    expect(sentBody).toContain('[ELECTROLUX]');
+    expect(sentBody).toContain(`https://electrolux.cm/suivi/${'b'.repeat(64)}`);
     expect(sentBody).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
     expect(sentBody).not.toContain('<script>alert(1)</script>');
     fetchSpy.mockRestore();

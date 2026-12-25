@@ -7,16 +7,13 @@ import {
   CheckCircle2,
   Loader2,
   MessageCircle,
-  Minus,
   Package,
-  Plus,
   ShieldAlert,
   ShoppingBag,
-  Trash2,
   X,
 } from 'lucide-react';
 import { generateClientIdempotencyKey, useCart } from '@/shared/cart/cart-context';
-import { ItemPackagingPicker } from './ItemPackagingPicker';
+import { CartItemSpotlight } from './CartItemSpotlight';
 import { PriceDisplay } from './PriceDisplay';
 
 export function CartDrawer() {
@@ -161,7 +158,7 @@ export function CartDrawer() {
         className="fixed inset-0 bg-night-deep/55 backdrop-blur-xs animate-[var(--animate-fade-in)]"
       />
 
-      <div className="relative z-10 flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-paper shadow-[var(--shadow-floating)] animate-[var(--animate-slide-up-sheet)] md:h-full md:max-h-none md:max-w-md md:rounded-none md:animate-[var(--animate-slide-in-right)]">
+      <div className="relative z-10 flex max-h-[92dvh] w-full flex-col rounded-t-3xl bg-paper shadow-[var(--shadow-floating)] animate-[var(--animate-slide-up-sheet)] md:h-full md:max-h-none md:max-w-[480px] md:rounded-none md:animate-[var(--animate-slide-in-right)]">
         {/* Poignée visuelle mobile */}
         <div className="mx-auto mt-2.5 h-1.5 w-11 shrink-0 rounded-full bg-line-strong md:hidden" />
 
@@ -269,89 +266,14 @@ export function CartDrawer() {
                 </div>
               )}
 
-              <ul className="divide-y divide-line">
-                {items.map((item) => (
-                  <li key={item.productId} className="flex gap-3.5 py-3.5 first:pt-0">
-                    <Link
-                      href={`/produit/${item.slug}`}
-                      onClick={closeDrawer}
-                      className="h-18 w-18 shrink-0 overflow-hidden rounded-xl bg-surface-warm"
-                    >
-                      {item.imagePath ? (
-                        <img
-                          src={item.imagePath}
-                          alt={item.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center text-night/25">
-                          <Package className="h-6 w-6" aria-hidden="true" />
-                        </div>
-                      )}
-                    </Link>
-
-                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
-                      <div className="flex items-start justify-between gap-2">
-                        <Link
-                          href={`/produit/${item.slug}`}
-                          onClick={closeDrawer}
-                          className="line-clamp-2 text-sm font-semibold leading-snug text-ink hover:text-night"
-                        >
-                          {item.name}
-                        </Link>
-                        <button
-                          type="button"
-                          onClick={() => removeItem(item.productId)}
-                          className="inline-flex h-11 w-11 -mr-2 -mt-2 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-error-soft hover:text-error"
-                          aria-label={`Retirer ${item.name}`}
-                        >
-                          <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </div>
-
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="inline-flex items-center rounded-full border border-line-strong bg-surface">
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(item.productId, item.quantity - 1)}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-night/5"
-                            aria-label={`Diminuer la quantité de ${item.name}`}
-                          >
-                            <Minus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                          <span className="min-w-7 text-center text-sm font-bold tabular-nums">
-                            {item.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => updateQuantity(item.productId, item.quantity + 1)}
-                            className="inline-flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-night/5"
-                            aria-label={`Augmenter la quantité de ${item.name}`}
-                          >
-                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        </div>
-
-                        <PriceDisplay
-                          amountXaf={item.unitPriceXaf * item.quantity}
-                          size="sm"
-                        />
-                      </div>
-
-                      <ItemPackagingPicker
-                        productName={item.name}
-                        defaultSizeTier={item.sizeTier}
-                        packagingSize={item.packagingSize ?? 'NONE'}
-                        packagingMotifCode={item.packagingMotifCode ?? null}
-                        onChange={(nextSize, nextMotif) =>
-                          updatePackaging(item.productId, nextSize, nextMotif)
-                        }
-                      />
-                    </div>
-                  </li>
-                ))}
-              </ul>
+              <CartItemSpotlight
+                items={items}
+                variant="drawer"
+                onUpdateQuantity={updateQuantity}
+                onUpdatePackaging={updatePackaging}
+                onRemoveItem={removeItem}
+                onNavigateProduct={closeDrawer}
+              />
 
               {/* Formulaire direct sans changement de page */}
               <form

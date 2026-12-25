@@ -46,8 +46,9 @@ export default async function HomePage() {
     };
   });
 
+  const shortBrandName = settings.storeName.split('—')[0]?.trim() || 'ELECTROLUX';
   const whatsappUrl = buildWhatsAppShareUrl(
-    'Bonjour Event Gift ! Je prépare un événement et je souhaite être conseillé(e) pour choisir un cadeau.',
+    `Bonjour ${shortBrandName} ! Je prépare un événement et je souhaite être conseillé(e) pour choisir un cadeau.`,
     settings.whatsappPhone
   );
 

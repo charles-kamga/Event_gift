@@ -1,9 +1,9 @@
 -- ============================================================================
--- Jeu de Donnees Initial (Seed) : Event Gift — Ton cadeau sur mesure
--- Boutique Event Gift (Yaounde & expeditions Cameroun)
+-- Jeu de Donnees Initial (Seed) : ELECTROLUX — Ton cadeau sur mesure
+-- Boutique ELECTROLUX (Yaounde & expeditions Cameroun)
 -- ============================================================================
 
--- 1. Parametres de la boutique (charte Event Gift)
+-- 1. Parametres de la boutique (charte ELECTROLUX)
 INSERT INTO public.store_settings (
   id,
   store_name,
@@ -18,16 +18,16 @@ INSERT INTO public.store_settings (
   invoice_footer_note
 ) VALUES (
   1,
-  'Event Gift — Ton cadeau sur mesure',
+  'ELECTROLUX — Ton cadeau sur mesure',
   'Produits au meilleur prix, emballage soigné & livraison partout où vous êtes',
   '+237656834958',
   '+237699000000',
-  'Event Gift',
+  'ELECTROLUX',
   '+237677000000',
-  'Event Gift',
-  '/brand/event-gift-logo-transparent.png',
+  'ELECTROLUX',
+  '/brand/electrolux-logo-transparent.png',
   'Yaoundé',
-  'Event Gift — Ton cadeau sur mesure. Merci pour votre confiance ! Service client WhatsApp (+237 656 83 49 58).'
+  'ELECTROLUX — Ton cadeau sur mesure. Merci pour votre confiance ! Service client WhatsApp (+237 656 83 49 58).'
 )
 ON CONFLICT (id) DO UPDATE SET
   store_name = EXCLUDED.store_name,
@@ -172,7 +172,7 @@ ON CONFLICT (code) DO UPDATE SET
   display_order = EXCLUDED.display_order,
   is_active = EXCLUDED.is_active;
 
--- 5. Les 14 produits du catalogue Event Gift (stock initial = 10, size_tier, is_fragile)
+-- 5. Les 14 produits du catalogue ELECTROLUX (stock initial = 10, size_tier, is_fragile)
 DELETE FROM public.products
 WHERE slug NOT IN (
   'televiseur-smart-led-43-full-hd',

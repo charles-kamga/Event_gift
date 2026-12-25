@@ -3,7 +3,7 @@ import { CartView } from '@/components/storefront/CartView';
 
 export const metadata: Metadata = {
   title: 'Mon panier',
-  description: 'Vérifiez votre sélection et finalisez votre commande Event Gift sur WhatsApp.',
+  description: 'Vérifiez votre sélection et finalisez votre commande ELECTROLUX sur WhatsApp.',
 };
 
 export default function CartPage() {

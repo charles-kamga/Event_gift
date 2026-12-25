@@ -40,8 +40,8 @@ export class DirectDepositReceiptAdapter implements PaymentGatewayPort {
       orderInitialStatus: 'AWAITING_PAYMENT_VERIFICATION',
       instructions:
         input.operator === 'ORANGE_MONEY'
-          ? 'Votre preuve de dépôt Orange Money a été enregistrée. L’équipe Event Gift vérifie le transfert et valide votre facture officielle PDF.'
-          : 'Votre preuve de dépôt MTN Mobile Money a été enregistrée. L’équipe Event Gift vérifie le transfert et valide votre facture officielle PDF.',
+          ? 'Votre preuve de dépôt Orange Money a été enregistrée. L’équipe ELECTROLUX vérifie le transfert et valide votre facture officielle PDF.'
+          : 'Votre preuve de dépôt MTN Mobile Money a été enregistrée. L’équipe ELECTROLUX vérifie le transfert et valide votre facture officielle PDF.',
       isSandbox: false,
       requiresManualVerification: true,
     };

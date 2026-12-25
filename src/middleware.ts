@@ -12,7 +12,7 @@ function sanitizeNextPath(raw: string | null): string {
  * Middleware perimetrique centralise :
  * - Protege toutes les interfaces internes (/admin/*, /suivi/*) et APIs privees
  *   (/api/admin/*, /api/orders/*, /api/invoices/*).
- * - Verifie le cookie de session signe `eg_admin_session` (HMAC-SHA256 + expiration).
+ * - Verifie le cookie de session signe `electrolux_admin_session` (HMAC-SHA256 + expiration).
  *   La revocation serveur est ensuite controlee dans les layouts / Server Actions / APIs
  *   (node runtime via `admin_sessions`).
  * - Redirige les pages vers /admin/login?next=... et repond 401 JSON sur /api/*.

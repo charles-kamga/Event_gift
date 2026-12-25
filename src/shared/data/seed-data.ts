@@ -10,17 +10,17 @@ const INITIAL_TIMESTAMP = '2026-11-25T08:00:00.000Z';
 
 export const SEED_STORE_SETTINGS: StoreSettingsDTO = {
   id: 1,
-  storeName: 'Event Gift — Ton cadeau sur mesure',
+  storeName: 'ELECTROLUX — Ton cadeau sur mesure',
   tagline: 'Produits au meilleur prix, emballage soigné & livraison partout où vous êtes',
   whatsappPhone: '+237656834958',
   orangeMoneyPhone: '+237699000000',
-  orangeMoneyName: 'Event Gift',
+  orangeMoneyName: 'ELECTROLUX',
   mtnMomoPhone: '+237677000000',
-  mtnMomoName: 'Event Gift',
-  logoPath: '/brand/event-gift-logo-transparent.png',
+  mtnMomoName: 'ELECTROLUX',
+  logoPath: '/brand/electrolux-logo-transparent.png',
   city: 'Yaoundé',
   invoiceFooterNote:
-    'Event Gift — Ton cadeau sur mesure. Merci pour votre confiance ! Service client WhatsApp (+237 699 00 00 00).',
+    'ELECTROLUX — Ton cadeau sur mesure. Merci pour votre confiance ! Service client WhatsApp (+237 699 00 00 00).',
   updatedAt: INITIAL_TIMESTAMP,
 };
 

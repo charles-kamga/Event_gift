@@ -23,6 +23,9 @@ const CONTENT_SECURITY_POLICY = [
 ].join('; ');
 
 const nextConfig: NextConfig = {
+  outputFileTracingIncludes: {
+    '/api/invoices/[token]/pdf': ['./public/brand/electrolux-emblem-transparent.png'],
+  },
   images: {
     unoptimized: true,
     remotePatterns: [

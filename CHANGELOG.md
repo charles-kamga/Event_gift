@@ -3,6 +3,17 @@
 Toutes les modifications notables de ce projet sont documentées dans ce fichier.
 Le format suit [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le versionnement respecte [Semantic Versioning](https://semver.org/lang/fr/).
 
+## [1.4.0] - 2026-12-25
+
+### Ajouté
+- **Panier & Emballage (`CartItemSpotlight`)** : mise en scène unitaire des articles du panier avec aperçu dynamique en arrière-plan du motif d'emballage sélectionné.
+
+### Modifié
+- **Identité commerciale (`ELECTROLUX`)** : remplacement intégral de l'ancienne appellation par **`ELECTROLUX`** sur l'ensemble de la vitrine, de la console `/admin`, des messages WhatsApp, des notifications e-mail Brevo, des reçus PDF (`pdf-lib`), des métadonnées SEO/OpenGraph, des cookies de session (`electrolux_admin_session`) et des visuels officiels (`public/brand/electrolux-*.png`).
+
+### Migrations Supabase associées
+- `20261224000001_rebrand_electrolux.sql` : mise à jour des valeurs par défaut et migration idempotente de `public.store_settings` vers `ELECTROLUX`.
+
 ## [1.3.0] - 2026-12-06
 
 ### Ajouté

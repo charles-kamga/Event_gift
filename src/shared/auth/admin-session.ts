@@ -9,7 +9,7 @@
  * - Duree de vie glissante : 90 jours (renouvelee automatiquement a l'usage).
  */
 
-export const ADMIN_SESSION_COOKIE = 'eg_admin_session';
+export const ADMIN_SESSION_COOKIE = 'electrolux_admin_session';
 
 /** Duree de vie glissante de la session sur appareil de confiance : 90 jours. */
 export const ADMIN_SESSION_TTL_SECONDS = 90 * 24 * 60 * 60;
@@ -77,7 +77,7 @@ export async function resolveAdminSessionSecret(): Promise<string | null> {
 
   const digest = await crypto.subtle.digest(
     'SHA-256',
-    encoder.encode(`event-gift-admin-session-v2:${password}`)
+    encoder.encode(`electrolux-admin-session-v2:${password}`)
   );
   return toBase64Url(new Uint8Array(digest));
 }

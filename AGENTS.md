@@ -1,6 +1,6 @@
-# AGENTS.md — Règles & Contexte Projet (« Event Gift — Ton cadeau sur mesure »)
+# AGENTS.md — Règles & Contexte Projet (« ELECTROLUX — Ton cadeau sur mesure »)
 
-Ce dépôt contient l'architecture et l'application e-commerce **Event Gift — Ton cadeau sur mesure** de **Dr KENGNE F. Ange** : vente en ligne d'électroménager, d'appareils électroniques et de **cadeaux d'événements sur mesure** (mariages, anniversaires, naissances, crémaillères, diplômes, fêtes) au Cameroun (siège à **Yaoundé**, `+237`, devise entière `FCFA / XAF`), avec **emballage cadeau matriciel sur mesure**, **livraison Yaoundé & hors-ville**, règlement par **dépôt privé Orange Money / MTN MoMo + preuve de reçu** (ou **Notch Pay** via `PaymentGatewayPort`) et **facturation PDF à la volée**.
+Ce dépôt contient l'architecture et l'application e-commerce **ELECTROLUX — Ton cadeau sur mesure** de **Dr KENGNE F. Ange** : vente en ligne d'électroménager, d'appareils électroniques et de **cadeaux d'événements sur mesure** (mariages, anniversaires, naissances, crémaillères, diplômes, fêtes) au Cameroun (siège à **Yaoundé**, `+237`, devise entière `FCFA / XAF`), avec **emballage cadeau matriciel sur mesure**, **livraison Yaoundé & hors-ville**, commande fluide finalisée sur **WhatsApp** (ou **Notch Pay** / **dépôt Mobile Money** via `PaymentGatewayPort`) et **facturation PDF à la volée**.
 
 ## 1. Sources de Vérité Obligatoires
 
@@ -8,11 +8,11 @@ Avant toute création ou modification de schéma SQL, de route serveur ou d'inte
 - Cahier des charges & règles métier (`REQ-F-*`, `RG-*`, `AMB-*`) : `docs/architecture/01-CAHIER-DES-CHARGES-ET-TRACABILITE.md`
 - Dossier d'architecture & diagrammes UML/C4 (`DIAG-01` à `DIAG-09`) : `docs/architecture/02-DOSSIER-ARCHITECTURE-ARC42-ET-UML.md`
 - Sécurité OWASP ASVS L2, Supabase RLS & tests : `docs/architecture/03-SECURITE-QUALITE-ET-MISE-EN-PRODUCTION.md`
-- Décisions structurantes (`ADR-0001` à `ADR-0005`) : `docs/architecture/adr/`
+- Décisions structurantes (`ADR-0001` à `ADR-0006`) : `docs/architecture/adr/`
 
 ## 2. Charte Visuelle & Paramètres Métier V1 Non Négociables
 
-- **Identité & Charte** : **Event Gift — Ton cadeau sur mesure** (administrable dynamiquement dans `store_settings`), Bleu Nuit Royal `#01255F`, Or Prestige `#D2932D`, surface claire `#FAF8F5`, logos transparents dans `public/brand/`, 3 engagements (*Produits au meilleur prix*, *Emballage soigné*, *Livraison partout où vous êtes*).
+- **Identité & Charte** : **ELECTROLUX — Ton cadeau sur mesure** (administrable dynamiquement dans `store_settings`), Bleu Nuit Royal `#01255F`, Or Prestige `#D2932D`, surface claire `#FAF8F5`, logos transparents dans `public/brand/`, 3 engagements (*Produits au meilleur prix*, *Emballage soigné*, *Livraison partout où vous êtes*).
 - **Devise** : `FCFA (XAF)` stockée et calculée exclusivement en entiers (`bigint` SQL / `MoneyXAF`), jamais en nombres flottants.
 - **Stocks** : chaque produit possède un stock suivi initialisé à **`10` unités par défaut** (`stock_quantity >= 0`), bloquant automatiquement l'achat à `0`.
 - **Emballage cadeau matriciel (`packaging_options` × `products.size_tier`)** : chaque produit possède une dimension (`SMALL | MEDIUM | LARGE`). Le client choisit *Aucun* (`0`), *Standard* (`1 000` / `2 000` / `3 500 XAF`) ou *Premium Prestige + Carte de vœux* (`2 000` / `3 500` / `6 000 XAF`), calculé par le serveur pour chaque article.
