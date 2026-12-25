@@ -9,7 +9,8 @@ import {
 } from '@/shared/domain/packaging-motifs';
 import type { CartItem, ProductDTO } from '@/shared/types/commerce';
 
-const STORAGE_KEY = 'wedding_gift_cart_v2';
+const STORAGE_KEY = 'electrolux_cart_v2';
+const LEGACY_STORAGE_KEYS = ['wedding_gift_cart_v2'] as const;
 const MAX_QUANTITY_PER_ITEM = 50;
 
 export interface LastOrderConfirmation {
@@ -116,7 +117,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(STORAGE_KEY);
+      let saved = window.localStorage.getItem(STORAGE_KEY);
+      if (!saved) {
+        for (const legacyKey of LEGACY_STORAGE_KEYS) {
+          const legacySaved = window.localStorage.getItem(legacyKey);
+          if (legacySaved) {
+            saved = legacySaved;
+            window.localStorage.removeItem(legacyKey);
+            break;
+          }
+        }
+      }
       if (saved) {
         setItems(sanitizeItems(JSON.parse(saved)));
       }

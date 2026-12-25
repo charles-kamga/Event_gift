@@ -96,7 +96,7 @@ describe('Machine a etats commande (RG-07)', () => {
   });
 });
 
-describe('Grille emballage matriciel size_tier x quality (Event Gift)', () => {
+describe('Grille emballage matriciel size_tier x quality (ELECTROLUX)', () => {
   const noneOpt = SEED_PACKAGING_OPTIONS[0]!;
   const standardOpt = SEED_PACKAGING_OPTIONS[1]!;
   const premiumOpt = SEED_PACKAGING_OPTIONS[2]!;
@@ -219,6 +219,26 @@ describe('Override WhatsApp via WHATSAPP_PHONE (.env)', () => {
       } else {
         process.env.WHATSAPP_PHONE = prev;
       }
+    }
+  });
+});
+
+describe('Identite commerciale ELECTROLUX (absence de toute reference heritee)', () => {
+  it('configure ELECTROLUX sur SEED_STORE_SETTINGS, les statuts de commande et le cookie session', async () => {
+    const { SEED_STORE_SETTINGS } = await import('@/shared/data/seed-data');
+    const { ORDER_STATUS_META } = await import('@/shared/domain/order-state');
+    const { ADMIN_SESSION_COOKIE } = await import('@/shared/auth/admin-session');
+
+    expect(SEED_STORE_SETTINGS.storeName).toContain('ELECTROLUX');
+    expect(SEED_STORE_SETTINGS.orangeMoneyName).toBe('ELECTROLUX');
+    expect(SEED_STORE_SETTINGS.mtnMomoName).toBe('ELECTROLUX');
+    expect(SEED_STORE_SETTINGS.logoPath).toBe('/brand/electrolux-logo-transparent.png');
+    expect(SEED_STORE_SETTINGS.invoiceFooterNote).toContain('ELECTROLUX');
+
+    expect(ADMIN_SESSION_COOKIE).toBe('electrolux_admin_session');
+
+    for (const meta of Object.values(ORDER_STATUS_META)) {
+      expect(meta.description.toLowerCase()).not.toMatch(/event\s*gift/);
     }
   });
 });

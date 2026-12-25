@@ -7,14 +7,14 @@ interface Bucket {
 
 declare global {
   // eslint-disable-next-line no-var
-  var __eventGiftRateLimitBuckets: Map<string, Bucket> | undefined;
+  var __electroluxRateLimitBuckets: Map<string, Bucket> | undefined;
 }
 
 function getBuckets(): Map<string, Bucket> {
-  if (!globalThis.__eventGiftRateLimitBuckets) {
-    globalThis.__eventGiftRateLimitBuckets = new Map();
+  if (!globalThis.__electroluxRateLimitBuckets) {
+    globalThis.__electroluxRateLimitBuckets = new Map();
   }
-  return globalThis.__eventGiftRateLimitBuckets;
+  return globalThis.__electroluxRateLimitBuckets;
 }
 
 export function extractClientKey(request: Request): string {

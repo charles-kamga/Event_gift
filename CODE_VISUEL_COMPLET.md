@@ -1,11 +1,11 @@
-# Code complet des fichiers visuels du projet Event Gift
+# Code complet des fichiers visuels du projet ELECTROLUX
 
 Ce document contient le code source intégral de tous les fichiers qui gèrent le visuel.
 
 @import "tailwindcss";
 
 /* ============================================================
-   DESIGN TOKENS — Event Gift Premium Design System
+   DESIGN TOKENS — ELECTROLUX Premium Design System
    ============================================================ */
 
 @theme {
@@ -2175,7 +2175,7 @@ export function StorefrontHeader({
   ];
 
   const badgeCount = hydrated ? totalItems : 0;
-  const resolvedLogo = logoPath || '/brand/event-gift-logo-transparent.png';
+  const resolvedLogo = logoPath || '/brand/electrolux-logo-transparent.png';
 
   // Parse brand name for styled display
   const [rawBrandTitle, rawBrandSubtitle] = storeName.split(/\s*[—–-]\s*/);
@@ -2430,7 +2430,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
             <div className="flex items-center gap-2.5">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1 ring-1 ring-brand-gold/60">
                 <img
-                  src="/brand/event-gift-emblem-transparent.png"
+                  src="/brand/electrolux-emblem-transparent.png"
                   alt={settings.storeName}
                   className="h-full w-full object-contain"
                 />
@@ -2497,7 +2497,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
             <ol className="space-y-2 text-sm text-stone-200">
               <li>1. Ajoutez vos articles à votre liste.</li>
               <li>2. Vérifiez votre total en FCFA.</li>
-              <li>3. Cliquez sur le bouton WhatsApp pour régler avec l’équipe Event Gift.</li>
+              <li>3. Cliquez sur le bouton WhatsApp pour régler avec l’équipe ELECTROLUX.</li>
             </ol>
           </div>
 
@@ -2508,7 +2508,7 @@ export function StorefrontFooter({ settings }: StorefrontFooterProps) {
             </h3>
             <p className="text-xs leading-relaxed text-stone-200">
               Toute commande est résumée automatiquement puis transmise sur le WhatsApp de Dr
-              Event Gift pour finaliser le règlement.
+              ELECTROLUX pour finaliser le règlement.
             </p>
             <a
               href={whatsappUrl}
@@ -3672,7 +3672,7 @@ export function ShareButtons({
         className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-brand-night/25 bg-white px-4 text-sm font-semibold text-brand-night transition-colors hover:bg-brand-night/5"
       >
         <MessageCircle className="h-4 w-4" aria-hidden="true" />
-        <span>Poser une question à l’équipe Event Gift sur WhatsApp</span>
+        <span>Poser une question à l’équipe ELECTROLUX sur WhatsApp</span>
       </a>
     </div>
   );
@@ -3992,14 +3992,14 @@ export function AdminNavShell({ session, storeName, children }: AdminNavShellPro
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-white p-1 shadow-xs">
               <img
-                src="/brand/event-gift-emblem-transparent.png"
+                src="/brand/electrolux-emblem-transparent.png"
                 alt={storeName}
                 className="h-10 w-10 object-contain"
               />
             </div>
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase tracking-wider text-brand-gold">
-                Back-Office Event Gift
+                Back-Office ELECTROLUX
               </p>
               <p className="truncate text-sm font-bold text-white">{storeName}</p>
             </div>
@@ -4080,7 +4080,7 @@ export function AdminNavShell({ session, storeName, children }: AdminNavShellPro
               <ShieldCheck className="h-5 w-5 shrink-0 text-brand-gold" aria-hidden="true" />
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-brand-gold">
-                  Back-Office Event Gift
+                  Back-Office ELECTROLUX
                 </p>
                 <p className="truncate text-sm font-bold">{storeName}</p>
               </div>
@@ -4521,7 +4521,7 @@ export function AdminLoginForm({
         <div className="text-center">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border border-[#D2932D]/40 bg-white p-2 shadow-md">
             <img
-              src="/brand/event-gift-emblem-transparent.png"
+              src="/brand/electrolux-emblem-transparent.png"
               alt={storeName}
               className="h-full w-full object-contain"
             />
@@ -5140,9 +5140,9 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     description: settings.tagline,
     icons: {
-      icon: '/brand/event-gift-favicon-transparent.png',
-      shortcut: '/brand/event-gift-favicon-transparent.png',
-      apple: '/brand/event-gift-favicon-transparent.png',
+      icon: '/brand/electrolux-favicon-transparent.png',
+      shortcut: '/brand/electrolux-favicon-transparent.png',
+      apple: '/brand/electrolux-favicon-transparent.png',
     },
     openGraph: {
       type: 'website',
@@ -5152,7 +5152,7 @@ export async function generateMetadata(): Promise<Metadata> {
       description: settings.tagline,
       images: [
         {
-          url: settings.logoPath || '/brand/event-gift-logo-transparent.png',
+          url: settings.logoPath || '/brand/electrolux-logo-transparent.png',
           alt: settings.storeName,
         },
       ],
@@ -5253,7 +5253,7 @@ export async function generateMetadata(): Promise<Metadata> {
       siteName: settings.storeName,
       images: [
         {
-          url: settings.logoPath || '/brand/event-gift-logo-transparent.png',
+          url: settings.logoPath || '/brand/electrolux-logo-transparent.png',
           alt: settings.storeName,
         },
       ],
@@ -5436,7 +5436,7 @@ export default async function StorefrontHomePage() {
               number: '3',
               icon: MessageCircle,
               title: 'Finalisez sur WhatsApp',
-              desc: 'Votre récapitulatif est envoyé à l\'équipe Event Gift pour le règlement.',
+              desc: 'Votre récapitulatif est envoyé à l\'équipe ELECTROLUX pour le règlement.',
               color: 'whatsapp',
               bg: 'whatsapp-light',
             },
@@ -5487,7 +5487,7 @@ export default async function StorefrontHomePage() {
               number: '3',
               icon: MessageCircle,
               title: 'Finalisez sur WhatsApp',
-              desc: 'Votre récapitulatif est envoyé à l\'équipe Event Gift pour le règlement.',
+              desc: 'Votre récapitulatif est envoyé à l\'équipe ELECTROLUX pour le règlement.',
               color: 'whatsapp',
               bg: 'whatsapp-light',
             },

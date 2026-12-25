@@ -125,24 +125,44 @@ function createInitialState(): LocalDatabaseState {
 
 declare global {
   // eslint-disable-next-line no-var
-  var __eventGiftLocalState: LocalDatabaseState | undefined;
+  var __electroluxLocalState: LocalDatabaseState | undefined;
 }
 
-function migrateLegacyEventGiftDefaults(state: LocalDatabaseState): boolean {
+const LEGACY_BRAND_NAME_RE = /(?:event|wedding)\s*gift/gi;
+const LEGACY_EXACT_BRAND_RE = /^(?:event|wedding)\s*gift$/i;
+const LEGACY_BRAND_LOGO_RE = /^\/brand\/(?:event|wedding)-gift-/i;
+
+export function migrateLegacyBrandDefaults(state: LocalDatabaseState): boolean {
   let changed = false;
 
-  if (state.storeSettings.storeName === 'Wedding Gift — Ton cadeau sur mesure') {
-    state.storeSettings.storeName = 'Event Gift — Ton cadeau sur mesure';
+  if (LEGACY_BRAND_NAME_RE.test(state.storeSettings.storeName)) {
+    LEGACY_BRAND_NAME_RE.lastIndex = 0;
+    state.storeSettings.storeName = state.storeSettings.storeName.replace(
+      LEGACY_BRAND_NAME_RE,
+      'ELECTROLUX'
+    );
     changed = true;
   }
-  if (state.storeSettings.logoPath === '/brand/wedding-gift-logo-transparent.png') {
-    state.storeSettings.logoPath = '/brand/event-gift-logo-transparent.png';
+  if (
+    state.storeSettings.logoPath &&
+    LEGACY_BRAND_LOGO_RE.test(state.storeSettings.logoPath)
+  ) {
+    state.storeSettings.logoPath = '/brand/electrolux-logo-transparent.png';
     changed = true;
   }
-  if (state.storeSettings.invoiceFooterNote.includes('Wedding Gift — Ton cadeau sur mesure')) {
+  if (LEGACY_EXACT_BRAND_RE.test(state.storeSettings.orangeMoneyName)) {
+    state.storeSettings.orangeMoneyName = 'ELECTROLUX';
+    changed = true;
+  }
+  if (LEGACY_EXACT_BRAND_RE.test(state.storeSettings.mtnMomoName)) {
+    state.storeSettings.mtnMomoName = 'ELECTROLUX';
+    changed = true;
+  }
+  if (LEGACY_BRAND_NAME_RE.test(state.storeSettings.invoiceFooterNote)) {
+    LEGACY_BRAND_NAME_RE.lastIndex = 0;
     state.storeSettings.invoiceFooterNote = state.storeSettings.invoiceFooterNote.replace(
-      'Wedding Gift — Ton cadeau sur mesure',
-      'Event Gift — Ton cadeau sur mesure'
+      LEGACY_BRAND_NAME_RE,
+      'ELECTROLUX'
     );
     changed = true;
   }
@@ -192,8 +212,8 @@ function migrateLegacyEventGiftDefaults(state: LocalDatabaseState): boolean {
 }
 
 function loadState(): LocalDatabaseState {
-  if (globalThis.__eventGiftLocalState) {
-    return globalThis.__eventGiftLocalState;
+  if (globalThis.__electroluxLocalState) {
+    return globalThis.__electroluxLocalState;
   }
 
   if (!isTestRuntime()) {
@@ -204,10 +224,10 @@ function loadState(): LocalDatabaseState {
         if (parsed && parsed.storeSettings && Array.isArray(parsed.products)) {
           if (!Array.isArray(parsed.adminSessions)) parsed.adminSessions = [];
           if (!Array.isArray(parsed.adminLoginAttempts)) parsed.adminLoginAttempts = [];
-          if (migrateLegacyEventGiftDefaults(parsed)) {
+          if (migrateLegacyBrandDefaults(parsed)) {
             persistState(parsed);
           }
-          globalThis.__eventGiftLocalState = parsed;
+          globalThis.__electroluxLocalState = parsed;
           return parsed;
         }
       }
@@ -217,7 +237,7 @@ function loadState(): LocalDatabaseState {
   }
 
   const fresh = createInitialState();
-  globalThis.__eventGiftLocalState = fresh;
+  globalThis.__electroluxLocalState = fresh;
   return fresh;
 }
 
@@ -232,7 +252,7 @@ function persistState(state: LocalDatabaseState): void {
 }
 
 export function resetLocalStore(): void {
-  globalThis.__eventGiftLocalState = createInitialState();
+  globalThis.__electroluxLocalState = createInitialState();
 }
 
 function enrichProduct(product: ProductDTO, categories: CategoryDTO[]): ProductDTO {

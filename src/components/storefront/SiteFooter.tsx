@@ -7,7 +7,7 @@ interface SiteFooterProps {
 }
 
 export function SiteFooter({ settings }: SiteFooterProps) {
-  const shortName = settings.storeName.split('—')[0]?.trim() || 'Event Gift';
+  const shortName = settings.storeName.split('—')[0]?.trim() || 'ELECTROLUX';
   const cleanPhone = settings.whatsappPhone.replace(/\D/g, '');
 
   return (
@@ -17,7 +17,7 @@ export function SiteFooter({ settings }: SiteFooterProps) {
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white p-1">
               <img
-                src="/brand/event-gift-emblem-transparent.png"
+                src="/brand/electrolux-emblem-transparent.png"
                 alt=""
                 aria-hidden="true"
                 className="h-8 w-8 object-contain"

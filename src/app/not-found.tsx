@@ -6,7 +6,7 @@ export default function NotFound() {
     <div className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-16 text-center">
       <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-gold/35 bg-paper p-2 shadow-2xs">
         <img
-          src="/brand/event-gift-emblem-transparent.png"
+          src="/brand/electrolux-emblem-transparent.png"
           alt=""
           aria-hidden="true"
           className="h-full w-full object-contain"

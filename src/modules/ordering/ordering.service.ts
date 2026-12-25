@@ -122,8 +122,8 @@ function getInstructionsForOperator(
 ): string {
   if (requiresManualVerification) {
     return operator === 'ORANGE_MONEY'
-      ? 'Votre preuve de dépôt Orange Money a été enregistrée. L’équipe Event Gift vérifie le transfert et valide votre facture officielle PDF.'
-      : 'Votre preuve de dépôt MTN Mobile Money a été enregistrée. L’équipe Event Gift vérifie le transfert et valide votre facture officielle PDF.';
+      ? 'Votre preuve de dépôt Orange Money a été enregistrée. L’équipe ELECTROLUX vérifie le transfert et valide votre facture officielle PDF.'
+      : 'Votre preuve de dépôt MTN Mobile Money a été enregistrée. L’équipe ELECTROLUX vérifie le transfert et valide votre facture officielle PDF.';
   }
   return operator === 'ORANGE_MONEY'
     ? 'Validez la demande Orange Money sur votre téléphone ou composez #150# pour confirmer le paiement (frais opérateur inclus).'

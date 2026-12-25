@@ -251,10 +251,10 @@ export class NotchPayAdapter implements PaymentGatewayPort {
       body: JSON.stringify({
         amount: exactAmountXaf,
         currency: 'XAF',
-        email: input.customerEmail ?? 'client@event-gift.com',
+        email: input.customerEmail ?? 'client@electrolux.com',
         phone: input.payerPhone,
         name: input.customerName,
-        description: `Commande ${input.orderNumber} - Event Gift`,
+        description: `Commande ${input.orderNumber} - ELECTROLUX`,
         reference: merchantReference,
         callback: input.callbackUrl,
         locked_currency: 'XAF',

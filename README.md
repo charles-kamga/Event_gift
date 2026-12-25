@@ -1,6 +1,6 @@
-# Vitrine & E-Commerce — Dr KENGNE F. Ange *(Nom temporaire)*
+# ELECTROLUX — Ton cadeau sur mesure
 
-Dépôt d'architecture logicielle et de configuration agentique pour la plateforme de vente en ligne d'**électroménager**, d'**appareils électroniques** et d'**idées cadeaux de mariage** à **Yaoundé** (avec services d'**emballage cadeau**, de **livraison** et paiement **Orange Money / MTN Mobile Money**).
+Dépôt d'architecture logicielle et de l'application e-commerce **ELECTROLUX** pour la vente en ligne d'**électroménager**, d'**appareils électroniques** et de **cadeaux d'événements sur mesure** à **Yaoundé & au Cameroun** (avec services d'**emballage cadeau**, de **livraison** et finalisation **WhatsApp / Orange Money / MTN Mobile Money**).
 
 ---
 

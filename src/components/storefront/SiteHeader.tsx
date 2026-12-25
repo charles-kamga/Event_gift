@@ -64,11 +64,11 @@ export function SiteHeader({ storeName, whatsappPhone }: SiteHeaderProps) {
     };
   }, [menuOpen]);
 
+  const shortBrandName = storeName.split('—')[0]?.trim() || 'ELECTROLUX';
   const whatsappUrl = buildWhatsAppShareUrl(
-    'Bonjour Event Gift ! Je souhaite être conseillé(e) pour un cadeau.',
+    `Bonjour ${shortBrandName} ! Je souhaite être conseillé(e) pour un cadeau.`,
     whatsappPhone
   );
-  const shortBrandName = storeName.split('—')[0]?.trim() || 'Event Gift';
   const badgeCount = hydrated ? totalItems : 0;
 
   function handleCartClick(event: React.MouseEvent<HTMLAnchorElement>) {
@@ -103,7 +103,7 @@ export function SiteHeader({ storeName, whatsappPhone }: SiteHeaderProps) {
           >
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold/35 bg-paper p-1 shadow-2xs">
               <img
-                src="/brand/event-gift-emblem-transparent.png"
+                src="/brand/electrolux-emblem-transparent.png"
                 alt=""
                 aria-hidden="true"
                 className="h-8 w-8 object-contain"
@@ -209,7 +209,7 @@ export function SiteHeader({ storeName, whatsappPhone }: SiteHeaderProps) {
               <div className="flex items-center justify-between border-b border-line pb-4">
                 <div className="flex items-center gap-2.5">
                   <img
-                    src="/brand/event-gift-emblem-transparent.png"
+                    src="/brand/electrolux-emblem-transparent.png"
                     alt=""
                     aria-hidden="true"
                     className="h-7 w-7 object-contain"

@@ -101,7 +101,7 @@ async function loadBrandEmblemPng(): Promise<Uint8Array | null> {
       process.cwd(),
       'public',
       'brand',
-      'event-gift-emblem-transparent.png'
+      'electrolux-emblem-transparent.png'
     );
     const bytes = await fs.readFile(logoFile);
     cachedBrandEmblemPng = new Uint8Array(bytes);

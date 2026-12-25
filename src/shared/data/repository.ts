@@ -59,19 +59,47 @@ function toSizeTier(value: unknown): ProductSizeTier {
   return 'MEDIUM';
 }
 
+const LEGACY_BRAND_TEXT_RE = /(?:event|wedding)\s*gift/gi;
+const LEGACY_BRAND_LOGO_PATH_RE = /^\/brand\/(?:event|wedding)-gift-/i;
+
+function normalizeLegacyBrandText(value: string, fallback: string): string {
+  const trimmed = value.trim();
+  if (!trimmed) return fallback;
+  return trimmed.replace(LEGACY_BRAND_TEXT_RE, 'ELECTROLUX');
+}
+
+function normalizeLegacyBrandLogoPath(value: unknown): string | null {
+  if (!value) return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+  if (LEGACY_BRAND_LOGO_PATH_RE.test(raw)) {
+    return '/brand/electrolux-logo-transparent.png';
+  }
+  return raw;
+}
+
 function mapStoreSettingsRow(row: Record<string, unknown>): StoreSettingsDTO {
   return {
     id: Number(row.id ?? 1),
-    storeName: String(row.store_name ?? ''),
+    storeName: normalizeLegacyBrandText(
+      String(row.store_name ?? ''),
+      'ELECTROLUX — Ton cadeau sur mesure'
+    ),
     tagline: String(row.tagline ?? ''),
     whatsappPhone: String(row.whatsapp_phone ?? ''),
     orangeMoneyPhone: String(row.orange_money_phone ?? row.whatsapp_phone ?? '+237699000000'),
-    orangeMoneyName: String(row.orange_money_name ?? 'Event Gift'),
+    orangeMoneyName: normalizeLegacyBrandText(
+      String(row.orange_money_name ?? 'ELECTROLUX'),
+      'ELECTROLUX'
+    ),
     mtnMomoPhone: String(row.mtn_momo_phone ?? '+237677000000'),
-    mtnMomoName: String(row.mtn_momo_name ?? 'Event Gift'),
-    logoPath: row.logo_path ? String(row.logo_path) : null,
+    mtnMomoName: normalizeLegacyBrandText(
+      String(row.mtn_momo_name ?? 'ELECTROLUX'),
+      'ELECTROLUX'
+    ),
+    logoPath: normalizeLegacyBrandLogoPath(row.logo_path),
     city: String(row.city ?? 'Yaoundé'),
-    invoiceFooterNote: String(row.invoice_footer_note ?? ''),
+    invoiceFooterNote: normalizeLegacyBrandText(String(row.invoice_footer_note ?? ''), ''),
     updatedAt: String(row.updated_at ?? new Date().toISOString()),
   };
 }

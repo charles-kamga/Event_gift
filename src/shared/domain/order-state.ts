@@ -51,12 +51,12 @@ export const ORDER_STATUS_META: Record<
   PENDING_PAYMENT: {
     label: 'En attente sur WhatsApp',
     description:
-      'Sélection transmise sur WhatsApp. Le règlement se finalise directement avec l’équipe Event Gift.',
+      'Sélection transmise sur WhatsApp. Le règlement se finalise directement avec l’équipe ELECTROLUX.',
     tone: 'amber',
   },
   AWAITING_PAYMENT_VERIFICATION: {
     label: 'Vérification en cours',
-    description: 'L’équipe Event Gift vérifie le règlement de votre commande.',
+    description: 'L’équipe ELECTROLUX vérifie le règlement de votre commande.',
     tone: 'amber',
   },
   PAID: {
@@ -76,7 +76,7 @@ export const ORDER_STATUS_META: Record<
   },
   IN_PREPARATION: {
     label: 'En préparation',
-    description: 'L’équipe Event Gift prépare vos articles avec soin.',
+    description: 'L’équipe ELECTROLUX prépare vos articles avec soin.',
     tone: 'indigo',
   },
   GIFT_WRAPPED: {

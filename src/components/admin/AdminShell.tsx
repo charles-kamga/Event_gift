@@ -52,7 +52,7 @@ export function AdminShell({
   const [moreOpen, setMoreOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
 
-  const shortName = storeName.split('—')[0]?.trim() || 'Event Gift';
+  const shortName = storeName.split('—')[0]?.trim() || 'ELECTROLUX';
 
   const navGroups: { label: string; items: NavItem[] }[] = [
     {
@@ -122,7 +122,7 @@ export function AdminShell({
           <Link href="/admin" className="mb-6 flex items-center gap-3 px-2">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white p-1">
               <img
-                src="/brand/event-gift-emblem-transparent.png"
+                src="/brand/electrolux-emblem-transparent.png"
                 alt=""
                 aria-hidden="true"
                 className="h-8 w-8 object-contain"
@@ -206,7 +206,7 @@ export function AdminShell({
             <div className="flex min-w-0 items-center gap-2.5">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-gold/35 bg-paper p-1 lg:hidden">
                 <img
-                  src="/brand/event-gift-emblem-transparent.png"
+                  src="/brand/electrolux-emblem-transparent.png"
                   alt=""
                   aria-hidden="true"
                   className="h-full w-full object-contain"

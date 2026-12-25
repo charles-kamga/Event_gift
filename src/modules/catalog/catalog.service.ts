@@ -16,8 +16,8 @@ export { searchInProducts };
 
 export interface ProductCatalogFilters {
   categorySlug?: string;
-  eventGiftOnly?: boolean;
-  /** Alias rétrocompatible de `eventGiftOnly` (`?mariage=1`). */
+  eventOnly?: boolean;
+  /** Alias rétrocompatible de `eventOnly` (`?mariage=1`). */
   weddingOnly?: boolean;
   featuredOnly?: boolean;
   search?: string;
@@ -52,7 +52,7 @@ function createCatalogCache<Args extends unknown[], Result>(
 const getCachedStoreSettingsBase: () => Promise<StoreSettingsDTO> =
   createCatalogCache(
     async () => commerceRepo.getStoreSettings(),
-    ['catalog:store-settings']
+    ['catalog:store-settings:v2']
   );
 
 export async function getCachedStoreSettings(): Promise<StoreSettingsDTO> {
@@ -91,7 +91,7 @@ export async function getCachedProducts(
     result = result.filter((product) => product.categorySlug === categorySlug);
   }
 
-  if (filters.eventGiftOnly || filters.weddingOnly) {
+  if (filters.eventOnly || filters.weddingOnly) {
     result = result.filter((product) => product.isWeddingGift);
   }
 

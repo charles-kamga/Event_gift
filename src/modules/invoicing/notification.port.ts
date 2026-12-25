@@ -95,12 +95,12 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
   ): Promise<NotificationDeliveryResult> {
     const brevoApiKey = process.env.BREVO_API_KEY?.trim();
     const fromEmail =
-      process.env.EMAIL_FROM?.trim() || 'commandes@event-gift.com';
+      process.env.EMAIL_FROM?.trim() || 'commandes@electrolux.com';
     const shouldCallBrevo = Boolean(brevoApiKey) && (!isTestRuntime() || this.allowNetworkInTests);
 
     if (shouldCallBrevo && brevoApiKey) {
       const pdfBase64 = Buffer.from(payload.invoicePdfBytes).toString('base64');
-      const safeFromStoreName = sanitizeHeaderName(payload.storeName, 'Event Gift');
+      const safeFromStoreName = sanitizeHeaderName(payload.storeName, 'ELECTROLUX');
 
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
@@ -180,7 +180,7 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
 
     const brevoApiKey = process.env.BREVO_API_KEY?.trim();
     const fromEmail =
-      process.env.EMAIL_FROM?.trim() || 'commandes@event-gift.com';
+      process.env.EMAIL_FROM?.trim() || 'commandes@electrolux.com';
     const shouldCallBrevo = Boolean(brevoApiKey) && (!isTestRuntime() || this.allowNetworkInTests);
 
     const baseUrl = payload.appBaseUrl.replace(/\/+$/, '');
@@ -218,7 +218,7 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
     ].join('');
 
     if (shouldCallBrevo && brevoApiKey) {
-      const safeFromStoreName = sanitizeHeaderName(payload.storeName, 'Event Gift');
+      const safeFromStoreName = sanitizeHeaderName(payload.storeName, 'ELECTROLUX');
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         signal: AbortSignal.timeout(5_000),
@@ -230,7 +230,7 @@ export class ConsoleOrBrevoNotificationAdapter implements NotificationPort {
         body: JSON.stringify({
           sender: { name: safeFromStoreName, email: fromEmail },
           to: [{ email: adminEmail, name: safeFromStoreName }],
-          subject: `[Event Gift] Nouvelle commande ${payload.orderNumber} — ${formatXAF(payload.subtotalXaf)}`,
+          subject: `[ELECTROLUX] Nouvelle commande ${payload.orderNumber} — ${formatXAF(payload.subtotalXaf)}`,
           htmlContent,
         }),
       });

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Administration Event Gift',
-  description: 'Console de gestion de la boutique Event Gift (Yaoundé).',
+  title: 'Administration ELECTROLUX',
+  description: 'Console de gestion de la boutique ELECTROLUX (Yaoundé).',
   robots: {
     index: false,
     follow: false,
